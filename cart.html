@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>역학수레 충돌 안전 실험실</title>
+<meta name="claude:search" content="역학수레의 일차원 충돌로 운동량 보존을 확인하는 실험을 화면에서 미리 해 보는 안전 시뮬레이션입니다. 완충 상자, 전선 고정, 추와 수레 보관, 용수철 발사 장치, 미는 세기를 단계별로 익히고 질량과 속력을 바꾸며 충돌시켜 봅니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0f1418; --panel:#182028; --panel-2:#1f2a34; --line:#2c3a47;
+  --ink:#e8eef2; --muted:#93a3b0; --accent:#ffb020; --ok:#3ecf8e; --danger:#ff5d5d; --sky:#6fb7ff;
+  --font-display:"Do Hyeon","Malgun Gothic",sans-serif;
+  --font-body:"IBM Plex Sans KR","Malgun Gothic",sans-serif;
+  /* layout: 왼쪽에 실험대와 스펙트럼, 오른쪽에 단계 안내. 좁은 화면에서는 위아래로 쌓는다 */
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.55;display:flex;flex-direction:column}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:10px 18px;border-bottom:1px solid var(--line);background:var(--panel)}
+.bar h1{font-family:var(--font-display);font-weight:400;font-size:24px;margin:0;letter-spacing:.01em}
+.bar h1 span{color:var(--accent)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tab{border:1px solid var(--line);background:transparent;padding:6px 14px;border-radius:4px;color:var(--muted)}
+.tab[aria-selected="true"]{background:var(--accent);color:#1a1300;border-color:var(--accent);font-weight:600}
+.score{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted)}
+.score b{color:var(--ink);font-size:20px;font-family:var(--font-display);font-weight:400}
+.home{border:0;background:none;color:var(--sky);padding:4px 0;text-decoration:underline}
+.wrap{flex:1;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;padding:16px 18px;max-width:1500px;width:100%;margin:0 auto}
+@media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.stage,.side{min-width:0;display:flex;flex-direction:column;gap:12px}
+.scene{position:relative;background:#0a0e11;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.scene svg{display:block;width:100%;height:auto}
+.scene.shake{animation:shake .45s}
+@keyframes shake{0%,100%{transform:none}20%{transform:translate(-6px,2px)}40%{transform:translate(5px,-3px)}60%{transform:translate(-4px,1px)}80%{transform:translate(3px,-1px)}}
+.flash{position:absolute;inset:0;pointer-events:none;opacity:0}
+.flash.go{animation:flash .7s}
+@keyframes flash{0%{opacity:0}12%{opacity:.9}100%{opacity:0}}
+.meters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:520px){.meters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.meter{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:13px;color:var(--muted)}
+.meter b{display:block;font-size:15px;color:var(--ink);font-weight:600}
+.meter.on b{color:var(--accent)} .meter.hot b{color:var(--danger)}
+.track{height:5px;background:var(--line);border-radius:3px;margin-top:5px;overflow:hidden}
+.track i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s linear}
+.meter.hot .track i{background:var(--danger)}
+.spec{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 14px}
+.spec h2,.card h2{font-family:var(--font-display);font-weight:400;font-size:20px;margin:0 0 6px;text-wrap:balance}
+.spec canvas{display:block;width:100%;height:118px;background:#000;border-radius:3px}
+.spec .row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:8px;font-size:14px;color:var(--muted)}
+.spec .row label{display:flex;gap:6px;align-items:center}
+.lines{font-variant-numeric:tabular-nums}
+.lines b{color:var(--ink);font-weight:500}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px}
+.card p{margin:0 0 10px}
+.step-no{font-family:var(--font-display);color:var(--accent);font-size:15px;letter-spacing:.04em}
+.steps{display:flex;gap:4px;margin:0 0 10px;padding:0;list-style:none}
+.steps li{flex:1;height:6px;background:var(--line);border-radius:3px}
+.steps li.done{background:var(--ok)} .steps li.now{background:var(--accent)}
+.checks{display:flex;flex-direction:column;gap:6px;margin:0 0 12px;padding:0;list-style:none}
+.checks label{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--panel-2);cursor:pointer}
+.checks input{margin-top:5px;accent-color:var(--accent);width:16px;height:16px;flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.chip{border:1px solid var(--line);background:var(--panel-2);padding:6px 12px;border-radius:999px;font-size:14px}
+.chip[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:600}
+.chip i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:baseline}
+.btn{border:1px solid var(--accent);background:var(--accent);color:#1a1300;font-weight:700;padding:9px 18px;border-radius:4px}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line);font-weight:500}
+.btn.imp{background:transparent;color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.ctrls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.ctrls .btn{padding:9px 8px}
+.hint{font-size:14px;color:var(--muted)}
+.good{border-left:4px solid var(--ok);padding-left:12px;margin:0 0 12px}
+.toast{font-size:14px;border-left:4px solid var(--accent);background:var(--panel-2);padding:8px 12px;border-radius:0 4px 4px 0;min-height:40px}
+.toast.bad{border-left-color:var(--danger)} .toast.fine{border-left-color:var(--ok)}
+.overlay{position:fixed;inset:0;background:rgba(5,8,10,.78);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.overlay[hidden]{display:none}
+.dialog{background:var(--panel);border:1px solid var(--danger);border-top:6px solid var(--danger);border-radius:6px;max-width:560px;width:100%;padding:18px 20px;max-height:90%;overflow:auto}
+.dialog.calm{border-color:var(--ok)}
+.dialog h2{font-family:var(--font-display);font-weight:400;font-size:26px;margin:0 0 8px;color:var(--danger);text-wrap:balance}
+.dialog.calm h2{color:var(--ok)}
+.dialog h3{font-size:15px;margin:12px 0 4px;color:var(--accent)}
+.dialog p,.dialog li{margin:0 0 6px}
+.dialog ul{margin:0;padding-left:20px}
+.opts{display:flex;flex-direction:column;gap:6px;margin:8px 0 10px}
+.opt{text-align:left;border:1px solid var(--line);background:var(--panel-2);padding:9px 12px;border-radius:4px}
+.opt.right{border-color:var(--ok);color:var(--ok)} .opt.wrong{border-color:var(--danger);color:var(--danger)}
+.qfeed{min-height:24px;font-size:15px}
+.q{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+.q h3{font-size:16px;margin:0 0 6px;font-weight:600}
+footer{padding:8px 18px 14px;color:var(--muted);font-size:12.5px;text-align:center}
+[hidden]{display:none !important}
+@media (prefers-reduced-motion:reduce){.scene.shake,.flash.go{animation:none}.kid{transition:none !important}}
+.kid{transition:transform .5s cubic-bezier(.2,.8,.3,1)}
+.hit{fill:transparent;stroke:transparent;stroke-width:2.5;stroke-dasharray:6 5;cursor:pointer;outline:none}
+.hit:hover,.hit:focus-visible{stroke:#ffb020}
+.hit.want{stroke:#ffb020;animation:want 1.2s ease-in-out infinite}
+@keyframes want{50%{stroke-opacity:.2}}
+@media (prefers-reduced-motion:reduce){.hit.want{animation:none}}
+.todo li{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--panel-2)}
+.todo li::before{content:"○";color:var(--muted);flex:none}
+.todo li.ok{border-color:var(--ok)} .todo li.ok::before{content:"✓";color:var(--ok)}
+
+.s-say{font-size:15px;font-weight:600;fill:#e8eef2;paint-order:stroke;stroke:#0a0e11;stroke-width:4px}
+.s-say.bad{fill:#ff9a9a}.s-say.good{fill:#8ce8bd}
+#acts{margin:0 0 12px}
+.frow{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 10px}
+.frow input[type=range]{flex:1;min-width:140px;accent-color:var(--accent)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0 0 12px;font-variant-numeric:tabular-nums}
+.kv dt{color:var(--muted)}.kv dd{margin:0;font-weight:600}
+.found{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.found li{border-left:4px solid var(--ok);background:var(--panel-2);padding:6px 10px;border-radius:0 4px 4px 0;font-size:14.5px}
+</style><style id="m-css">
+.m-fs{border:1px solid var(--line);background:transparent;color:var(--ink);padding:5px 10px;border-radius:4px;font-size:14px;white-space:nowrap;flex:none}
+@media (max-width:1000px),(pointer:coarse){
+  .scene svg text[font-size="8.5"],.scene svg text[font-size="9"]{font-size:12px}
+  .scene svg text[font-size="10"],.scene svg text[font-size="11"]{font-size:15px}
+  .scene svg text[font-size="12"],.scene svg text[font-size="13"]{font-size:15px}
+  .scene svg text[font-size="14"],.scene svg text[font-size="15"]{font-size:16px}
+  .scene svg .lbl{font-size:17px}.scene svg .s-say{font-size:18px}.o-t{font-size:14px}
+  .scene svg #fxT{font-size:12px}
+  .hint,.toast,.meter{font-size:15px}.meter b{font-size:16px}footer,.foot{font-size:13px}
+}
+@media (pointer:coarse){
+  .chip,.tab,.btn,.opt,.m-fs{min-height:40px}
+  input[type=range]{min-height:34px}
+}
+.m-swipe,.m-specbtn,.m-optbtn{display:none}
+.top .m-fs{margin-left:auto}
+body{counter-reset:mt}.tab::before{counter-increment:mt;content:counter(mt) ". ";opacity:.75}
+@media (orientation:portrait) and (max-width:700px){
+  .scene,.m-scroll{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+  .scene.m-noscroll{overflow:hidden}
+  .scene svg{width:165%;max-width:none;max-height:none;height:auto}
+  .scene .flash{right:auto;width:165%}
+  .m-swipe{display:block;text-align:center;font-size:14px;color:var(--muted);margin:-6px 0 0}
+  .m-noscroll .m-swipe{margin:4px 0}
+  .bar,.top{gap:6px 10px;padding:8px 12px}.bar h1,.top h1{font-size:20px}
+  .wrap{padding:10px 12px;gap:10px}
+}
+@media (orientation:landscape) and (max-height:560px){
+  html,body{height:100%;overflow:hidden}
+  body{font-size:15px;line-height:1.45}
+  .bar,.top{flex-wrap:nowrap;gap:4px 8px;padding:4px 8px;overflow-x:auto;scrollbar-width:none}
+  .bar h1,.top h1{font-size:16px;white-space:nowrap;margin:0}
+  .bar h1 span{display:none}
+  .tabs{flex-wrap:nowrap;flex:none}
+  .tab{padding:4px 9px;font-size:14px;white-space:nowrap;min-height:34px}
+  .score{font-size:13px;white-space:nowrap;flex:none}.score b{font-size:16px}
+  .m-fs,.home,.linkbtn{min-height:34px;padding:3px 8px;font-size:13px;white-space:nowrap;flex:none}
+  .wrap{flex:1 1 0;min-height:0;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px;padding:6px 8px;align-items:stretch}
+  .stage>*,.side>*{flex:none}
+  .wrap>*{min-height:0;overflow-y:auto;overflow-x:hidden;gap:6px;-webkit-overflow-scrolling:touch;padding-bottom:6px}
+  .scene svg{width:auto;max-width:100%;max-height:calc(100vh - 92px);margin:0 auto}
+  .card,.spec{padding:8px 10px}
+  .spec h2,.card h2{font-size:17px}
+  .dialog{padding:12px 14px;max-height:96%}.dialog h2{font-size:20px}
+  footer{display:none}
+  .scene svg text[font-size="8.5"],.scene svg text[font-size="9"]{font-size:13px}
+  .scene svg text[font-size="10"],.scene svg text[font-size="11"],.scene svg text[font-size="12"],.scene svg text[font-size="13"]{font-size:16.5px}
+  .scene svg text[font-size="14"],.scene svg text[font-size="15"]{font-size:17px}
+  .scene svg .lbl{font-size:18px}.scene svg .s-say{font-size:19px}
+  .side .card>p.hint,.side .steps,.spec .hint,.side #stepD{display:none}
+  .wrap{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)}
+  .side .step-no{display:inline;margin-right:8px;font-size:13px}.side #stepT,.side #stepTitle{display:inline;font-size:18px}
+  .side #acts,.side #checks{margin-top:6px}
+  .side .btn{padding:6px 12px;min-height:36px}
+  .card,.spec{padding:6px 10px}
+  .card p{margin:0 0 6px}.card h2,.spec h2{margin:0 0 4px}
+  .opts{gap:4px}.opt{padding:5px 10px;line-height:1.3}
+  .toast{min-height:0;padding:5px 10px;font-size:16px;line-height:1.35}
+  .meters{gap:4px;grid-template-columns:repeat(5,minmax(0,1fr))}.meter{padding:3px 6px;font-size:13px;line-height:1.25}.meter b{font-size:14px}.meter .track{display:none}
+  .m-specbtn{display:block;border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:4px;font-size:14px;font-weight:600;padding:3px 6px;line-height:1.25}
+  .stage:not(.m-spec-on) .spec{display:none}.stage.m-spec-on .scene{display:none}
+  .spec{padding:6px 10px}.spec canvas{width:100%}
+  .side #gamePanel:not([hidden])~#gasCard,.side #stepText,.side #freePanel>p:first-of-type{display:none}
+  .checks li{padding:0}.checks{gap:4px;margin:4px 0}.checks label{padding:5px 10px}
+  .side .toast{font-size:15px;padding:4px 10px}
+  #panel .seg{display:inline-flex;margin:0 8px 6px 0;vertical-align:top}
+  #panel>h2.m-hide{display:none}
+  #panel .chk li{padding-top:2px;padding-bottom:2px}#panel .m-optbtn{vertical-align:middle;margin:0 0 4px}
+  .side #quizPanel>p.hint{display:none}
+  .stage>#gtoast{order:0}.spec>#gasCard{margin-top:6px;border:0;padding:0;background:none}
+  .bar,.top{padding:2px 8px}
+  .m-panel .wrap{grid-template-columns:minmax(0,.66fr) minmax(0,1.34fr)}
+  #panel .lead{display:none}#panel h2{font-size:19px;margin:0 0 4px}
+  #panel .chips{gap:4px}#panel .chk li{padding-top:4px;padding-bottom:4px}
+  .m-optbtn{display:inline-block;border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:4px;font-size:14px;font-weight:600;padding:4px 10px;margin:0 0 6px;min-height:34px}
+  #panel:not(.m-opt-on) .optics{display:none}#panel.m-opt-on .chips,#panel.m-opt-on .chips+div{display:none}
+  .dialog{max-width:780px}
+  .m-quiz .stage{display:none}.m-quiz .wrap{grid-template-columns:minmax(0,1fr)}
+  .m-quiz .q .opts{display:grid;grid-template-columns:1fr 1fr}
+  .m-land .q{display:none;border:0;margin:0;padding:0}.m-land .q.m-cur{display:block}
+  .m-pager button{border:1px solid var(--line);background:var(--panel-2,transparent);color:var(--ink);padding:6px 14px;border-radius:4px;min-height:38px;font-size:15px}
+  .m-pager button:disabled{opacity:.4}.m-pager span{font-weight:600}
+}
+.m-pager{display:none;align-items:center;gap:10px;margin-top:8px}
+@media (orientation:landscape) and (max-height:560px){.m-pager{display:flex}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1>역학수레 충돌 <span>안전 실험실</span></h1>
+  <div class="tabs" role="tablist" aria-label="활동 선택">
+    <button class="tab" role="tab" aria-selected="true" data-mode="game">안전 실험 게임</button>
+    <button class="tab" role="tab" aria-selected="false" data-mode="free">자유 실험</button>
+    <button class="tab" role="tab" aria-selected="false" data-mode="quiz">대처 퀴즈</button>
+  </div>
+  <div class="score">안전 점수 <b id="score">100</b></div>
+  <button class="home" id="home">← 모음으로</button>
+</header>
+<main class="wrap">
+  <section class="stage" aria-label="실험 장면">
+    <div class="scene" id="scene"><svg viewBox="0 0 640 400" role="img" aria-label="트랙 위에 역학수레 두 대가 놓인 실험대 그림">
+<rect width="640" height="400" fill="#28323c"/>
+<g stroke="#303c47"><line x1="0" y1="110" x2="640" y2="110"/><line x1="0" y1="200" x2="640" y2="200"/></g>
+<rect y="356" width="640" height="44" fill="#56606a"/>
+<g id="stu" transform="translate(598,330) scale(1.4)">
+  <rect x="-17" y="-40" width="34" height="46" rx="9" fill="#3d9a6a"/>
+  <path d="M-17 -30 q-12 10 -10 26" fill="none" stroke="#3d9a6a" stroke-width="9" stroke-linecap="round"/>
+  <path d="M17 -30 q12 10 10 26" fill="none" stroke="#3d9a6a" stroke-width="9" stroke-linecap="round"/>
+  
+  <circle cx="0" cy="-60" r="18" fill="#f1c7a3"/>
+  <path d="M-18 -64 a18 18 0 0 1 36 0 q-10 -10 -18 -4 q-8 -6 -18 4z" fill="#2b2f36"/>
+  
+  <g id="stuEyes" fill="#1b1f24"><circle cx="-6" cy="-60" r="2.2"/><circle cx="6" cy="-60" r="2.2"/></g>
+  <g id="stuX" stroke="#1b1f24" stroke-width="2" stroke-linecap="round" style="display:none"><path d="M-9 -63 l6 6 m0 -6 l-6 6"/><path d="M3 -63 l6 6 m0 -6 l-6 6"/></g>
+  <path id="stuMouth" d="M-6 -56 H6" transform="translate(0,4)" fill="none" stroke="#1b1f24" stroke-width="2" stroke-linecap="round"/>
+</g>
+<text id="stuSay" x="634" y="206" text-anchor="end" class="s-say"></text>
+<rect x="40" y="284" width="12" height="74" fill="#3b2f23"/><rect x="516" y="284" width="12" height="74" fill="#3b2f23"/>
+<rect x="20" y="270" width="528" height="14" rx="3" fill="#5d4a36"/>
+<rect x="96" y="262" width="374" height="8" fill="#9aa7b1" stroke="#48555f"/><text x="283" y="300" text-anchor="middle" font-size="11" fill="#e8eef2">트랙</text>
+<g id="boxL"><rect x="70" y="238" width="26" height="32" rx="4" fill="#f0c94a" stroke="#7a6417"/></g>
+<g id="boxR"><rect x="470" y="238" width="26" height="32" rx="4" fill="#f0c94a" stroke="#7a6417"/><text x="483" y="232" text-anchor="middle" font-size="10" fill="#f0c94a">완충 상자</text></g>
+<rect x="100" y="244" width="14" height="18" rx="2" fill="#20272d"/><text x="107" y="238" text-anchor="middle" font-size="10" fill="#e8eef2">센서</text>
+<path id="cabLoose" d="M102 254 C80 262 60 262 56 290 C52 330 110 340 150 372 C170 384 200 370 214 378" fill="none" stroke="#ff9a4d" stroke-width="3" stroke-linecap="round"/>
+<g id="cabTape"><path d="M102 254 C86 258 66 262 60 272 L60 284" fill="none" stroke="#11161a" stroke-width="3" stroke-linecap="round"/><rect x="62" y="262" width="16" height="7" fill="#e8c14a" transform="rotate(-20 70 265)"/></g>
+<g id="wEdge"><rect x="22" y="258" width="24" height="12" rx="2" fill="#c9a23a" stroke="#11161a"/><rect x="24" y="246" width="20" height="12" rx="2" fill="#c9a23a" stroke="#11161a"/><text x="34" y="240" text-anchor="middle" font-size="10" fill="#ff9a9a">추</text></g>
+<g id="wStore"><rect x="130" y="330" width="60" height="26" rx="3" fill="#48555f" stroke="#1a2026"/><rect x="138" y="336" width="18" height="9" rx="2" fill="#c9a23a"/><rect x="162" y="336" width="18" height="9" rx="2" fill="#c9a23a"/><text x="160" y="324" text-anchor="middle" font-size="10" fill="#8ce8bd">추 보관함</text></g>
+<g id="spDown"><rect x="506" y="250" width="36" height="14" rx="3" fill="#7a8894" stroke="#11161a"/><circle cx="514" cy="266" r="4" fill="#11161a"/><circle cx="534" cy="266" r="4" fill="#11161a"/><text x="524" y="244" text-anchor="middle" font-size="10" fill="#ff9a9a">남는 수레</text></g>
+<g id="spUp"><rect x="506" y="256" width="36" height="14" rx="3" fill="#7a8894" stroke="#11161a"/><circle cx="514" cy="254" r="4" fill="#11161a"/><circle cx="534" cy="254" r="4" fill="#11161a"/><text x="524" y="244" text-anchor="middle" font-size="10" fill="#8ce8bd">뒤집어 둠</text></g>
+<g id="cA"><rect x="0" y="236" width="44" height="18" rx="3" fill="#d9603d" stroke="#11161a"/><circle cx="10" cy="257" r="5" fill="#11161a"/><circle cx="34" cy="257" r="5" fill="#11161a"/><text x="22" y="250" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">A</text><rect id="wA" x="10" y="226" width="24" height="10" rx="2" fill="#c9a23a" stroke="#11161a"/></g>
+<g id="cB"><rect x="0" y="236" width="44" height="18" rx="3" fill="#3d7bd9" stroke="#11161a"/><circle cx="10" cy="257" r="5" fill="#11161a"/><circle cx="34" cy="257" r="5" fill="#11161a"/><text x="22" y="250" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">B</text><rect id="wB" x="10" y="226" width="24" height="10" rx="2" fill="#c9a23a" stroke="#11161a"/></g>
+<rect class="hit" data-act="level push again back chk" tabindex="0" role="button" aria-label="트랙" x="200" y="220" width="200" height="62" rx="8"/><rect class="hit" data-act="box" tabindex="0" role="button" aria-label="완충 상자 자리" x="462" y="226" width="42" height="50" rx="8"/><rect class="hit" data-act="tape cab" tabindex="0" role="button" aria-label="센서 전선" x="50" y="240" width="70" height="60" rx="8"/><rect class="hit" data-act="wt wts" tabindex="0" role="button" aria-label="추" x="14" y="232" width="40" height="44" rx="8"/><rect class="hit" data-act="flip sto" tabindex="0" role="button" aria-label="남는 수레" x="500" y="236" width="48" height="40" rx="8"/><rect class="hit" data-act="mass fixw addw load" tabindex="0" role="button" aria-label="수레 A" x="120" y="220" width="64" height="50" rx="8"/><g id="fxG" style="display:none" transform="translate(300,150)"><path d="M0 -34 L9 -12 L33 -16 L15 2 L30 24 L6 14 L-4 36 L-10 12 L-34 16 L-16 -2 L-28 -24 L-6 -14 Z" fill="#ffb020" stroke="#1a1300" stroke-width="2"/><text id="fxT" y="5" text-anchor="middle" font-size="12" font-weight="700" fill="#1a1300"></text></g>
+</svg><div class="flash" id="flash"></div></div>
+    <div class="toast" id="toast" role="status"></div>
+    
+  </section>
+  <section class="side" aria-label="안내">
+    <div class="card" id="gameCard">
+      <div class="step-no" id="stepNo"></div>
+      <ol class="steps" id="stepBar"></ol>
+      <h2 id="stepT"></h2>
+      <p id="stepD"></p>
+      <p class="hint">할 일을 순서대로 누릅니다. 그림에서 깜박이는 곳을 눌러도 됩니다. 하면 안 되는 일도 섞여 있습니다.</p>
+      <div class="opts" id="acts"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="next">다음 단계</button><button class="btn imp" id="kidBtn">개구쟁이 등장!</button></div>
+    </div>
+    <div class="card" id="freeCard" hidden><h2>자유 실험</h2>
+<div class="frow"><span>수레 A</span><button class="chip" data-free="mA05" data-on="m1=0.5">0.5 kg</button><button class="chip" data-free="mA10" data-on="m1=1">1.0 kg</button>
+<span>수레 B</span><button class="chip" data-free="mB05" data-on="m2=0.5">0.5 kg</button><button class="chip" data-free="mB10" data-on="m2=1">1.0 kg</button></div>
+<div class="frow"><span>충돌</span><button class="chip" data-free="tSt" data-on="type=st">붙는 충돌</button><button class="chip" data-free="tEl" data-on="type=el">튕기는 충돌</button></div>
+<div class="frow"><label for="rU">미는 속력</label><input type="range" id="rU" min="0.2" max="1.6" step="0.1" value="0.4"><b id="fU">0.4 m/s</b></div>
+<dl class="kv"><dt>충돌 전 운동량</dt><dd id="fP0"></dd><dt>충돌 후 운동량</dt><dd id="fP1"></dd><dt>충돌 후 A</dt><dd id="fVA"></dd><dt>충돌 후 B</dt><dd id="fVB"></dd></dl>
+<div class="frow"><button class="btn" data-free="push">밀기</button><button class="btn ghost" data-free="reset">제자리에</button><button class="btn ghost" data-free="boxt" id="fBox">완충 상자 치우기</button></div>
+<p class="hint">해 볼 것: 속력을 바꾸어도 운동량이 보존되는지 본다. 완충 상자를 치우고 밀어 본다. 가벼운 A를 무거운 B에 튕기는 충돌로 부딪혀 본다.</p></div>
+    <div class="card" id="quizCard" hidden><h2>대처 퀴즈</h2><div id="quizList"></div><p id="quizRes" style="font-weight:600"></p></div>
+  </section>
+</main>
+<footer>화면 속 실험은 실제 실험을 대신하지 않습니다. 수치는 설명을 위한 예시 값이며, 실제 장치는 제조사 설명서와 학교 안전 규정을 따릅니다. 참고: 중앙교육연수원 원격연수 「고등학교 과학실험 안전교육」, 교육부·한국과학창의재단 「과학실험안전 매뉴얼」.</footer>
+<div class="overlay" id="ov" hidden>
+  <div class="dialog" id="dlg" role="alertdialog" aria-modal="true" aria-labelledby="ovTitle">
+    <h2 id="ovTitle"></h2>
+    <div id="ovBody"></div>
+    <div style="margin-top:14px"><button class="btn" id="ovBtn">확인</button></div>
+  </div>
+</div>
+<script>
+/* 역학수레 충돌(운동량 보존) 안전 실험실. 수치는 예시. */
+var FXT={foot:"쿵!",pinch:"끼었어요!",fall:"떨어졌어요!",hit:"퍽!",trip:"걸렸어요!",kid:"잠깐!"};
+function after(v){var m1=v.m1,m2=v.m2,u=v.u;if(v.type==="st"){var V=m1*u/(m1+m2);return[V,V];}return[(m1-m2)*u/(m1+m2),2*m1*u/(m1+m2)];}
+var PAGE={
+  recap:["트랙 양 끝에 완충 상자나 스펀지를 둡니다. 센서 전선은 테이프로 고정합니다.","쓰지 않는 추는 보관함에, 쓰지 않는 수레는 바퀴가 위로 가게 뒤집어 둡니다.","수레는 가볍게 밉니다. 운동량 보존은 속력과 무관합니다.","용수철 발사 장치 앞에는 손가락도 사람도 두지 않습니다."],
+  init:function(S){S.v={box:0,tape:0,wt:1,flip:0,xA:130,xB:280,addw:0,stored:0,fall:null,m1:0.5,m2:0.5,u:0.4,type:"st",run:0,fx:null};},
+  render:function(S){
+    var v=S.v;
+    $("boxL").style.display=$("boxR").style.display=v.box?"":"none";
+    $("cabLoose").style.display=v.tape?"none":"";$("cabTape").style.display=v.tape?"":"none";
+    $("wEdge").style.display=v.wt?"":"none";$("wStore").style.display=v.wt?"none":"";
+    $("spUp").style.display=v.flip?"":"none";$("spDown").style.display=v.flip?"none":"";
+    $("cA").style.display=$("cB").style.display=v.stored?"none":"";
+    $("cA").setAttribute("transform",v.fall==="A"?"translate(40,112) rotate(-28 22 246)":"translate("+v.xA.toFixed(1)+",0)");
+    $("cB").setAttribute("transform",v.fall==="B"?"translate(500,112) rotate(28 22 246)":"translate("+v.xB.toFixed(1)+",0)");
+    $("wA").style.display=(v.addw||v.m1>0.5)?"":"none";$("wB").style.display=v.m2>0.5?"":"none";
+    var f=$("fxG");f.style.display=v.fx?"":"none";if(v.fx)$("fxT").textContent=FXT[v.fx]||"앗!";
+    if($("fU")){var a=after(v);$("fU").textContent=v.u.toFixed(1)+" m/s";$("fP0").textContent=(v.m1*v.u).toFixed(2)+" kg·m/s";$("fP1").textContent=(v.m1*a[0]+v.m2*a[1]).toFixed(2)+" kg·m/s";
+      $("fVA").textContent=a[0].toFixed(2)+" m/s";$("fVB").textContent=a[1].toFixed(2)+" m/s";$("fBox").textContent=v.box?"완충 상자 치우기":"완충 상자 놓기";
+      Array.prototype.forEach.call(document.querySelectorAll("[data-on]"),function(b){var p=b.getAttribute("data-on").split("=");b.setAttribute("aria-pressed",String(v[p[0]])===p[1]?"true":"false");});}
+  },
+  steps:[
+   {phase:"실험 전",t:"실험대 준비",d:"역학수레 두 대를 충돌시켜 운동량 보존을 확인합니다. 먼저 실험대를 정리합니다.",acts:[
+     {id:"level",label:"트랙을 실험대 가운데에 놓고 수평을 맞춘다",need:1,say:"수레가 저절로 구르지 않습니다."},
+     {id:"box",label:"트랙 양 끝에 완충 상자나 스펀지를 놓는다",need:1,set:{box:1},say:"수레가 트랙을 벗어나도 여기서 멈춥니다.",stu:"상자 놓았어요"},
+     {id:"tape",label:"센서 전선을 테이프로 실험대에 고정한다",need:1,set:{tape:1},say:"발에 걸릴 전선이 없습니다."},
+     {id:"wt",label:"쓰지 않는 추를 보관함에 넣는다",need:1,set:{wt:0},say:"실험대 가장자리가 비었습니다."},
+     {id:"flip",label:"쓰지 않는 수레는 바퀴가 위로 가게 뒤집어 놓는다",need:1,set:{flip:1},say:"뒤집어 둔 수레는 구르지 않습니다."},
+     {id:"t1",label:"추는 곧 쓸 테니 실험대 가장자리에 쌓아 둔다",bad:{t:"추가 발등에 떨어졌습니다",what:"팔꿈치에 밀린 추가 실험대에서 떨어져 발등을 찧었습니다.",why:"추는 작아도 무겁습니다. 실험대 가장자리는 팔과 옷자락이 가장 많이 스치는 곳입니다.",fix:"쓰지 않는 추는 보관함에 둡니다.",fx:"foot",say:"발등이!"}}]},
+   {phase:"실험 전",t:"수레 준비",d:"수레의 질량을 재고 출발 준비를 합니다.",acts:[
+     {id:"mass",label:"두 수레의 질량을 재어 적는다",need:1,say:"A 0.50 kg, B 0.50 kg (예시)."},
+     {id:"fixw",label:"추를 올릴 때는 수레에 고정한다",need:1,say:"충돌할 때 추가 날아가지 않습니다."},
+     {id:"load",label:"용수철 발사 장치는 발사구 옆에서 잡고 장전한다",need:1,say:"발사구 앞에는 손가락을 두지 않습니다."},
+     {id:"dir",label:"수레가 가는 쪽에 사람이 없는지 확인한다",need:1,say:"트랙 끝 쪽이 비어 있습니다.",stu:"앞에 아무도 없어요"},
+     {id:"t2",label:"발사구 앞을 손가락으로 누르며 용수철을 장전한다",bad:{t:"손가락이 끼었습니다",what:"걸쇠가 풀리며 튀어나온 막대에 손가락이 끼었습니다.",why:"장전된 용수철은 걸쇠 하나로 버티고 있습니다. 살짝 건드려도 풀립니다.",fix:"발사구 앞에는 손가락도, 사람도 두지 않습니다.",fx:"pinch",say:"아야!"}}]},
+   {phase:"실험 중",t:"충돌시키기",d:"수레 A를 밀어 멈춰 있는 수레 B에 충돌시킵니다.",acts:[
+     {id:"call",label:"\"밉니다\" 하고 알린다",need:1,say:"모두 트랙에서 손을 뗐습니다.",stu:"밉니다!"},
+     {id:"push",label:"수레 A를 가볍게 민다",need:1,pre:["call"],set:{xA:382,xB:426},say:"두 수레가 붙어서 함께 움직여 완충 상자에서 멈췄습니다."},
+     {id:"wait",label:"수레가 완전히 멈춘 뒤에 손을 댄다",need:1,pre:["push"],say:"움직이는 수레는 잡지 않습니다."},
+     {id:"rec",label:"충돌 전과 후의 속력을 적는다",need:1,pre:["push"],say:"충돌 전 0.40 m/s, 충돌 후 0.20 m/s (예시).",stu:"0.40 → 0.20"},
+     {id:"t3",label:"잘 보이게 수레를 힘껏 민다",bad:{t:"수레가 실험대 밖으로 날아갔습니다",what:"수레가 완충 상자를 넘어 실험대에서 떨어졌습니다. 옆에 있던 친구의 다리에 맞았습니다.",why:"역학수레는 무겁고 바퀴 마찰이 작아 빨리 구릅니다.",fix:"가볍게 밉니다. 운동량 보존은 속력과 무관하게 성립합니다.",fx:"fall",say:"떨어졌어요!"}},
+     {id:"t4",label:"충돌을 가까이서 보려고 트랙 끝에 얼굴을 댄다",bad:{t:"수레가 얼굴 쪽으로 왔습니다",what:"튕겨 나온 수레가 얼굴 바로 앞까지 왔습니다.",why:"수레가 가는 쪽은 발사 방향입니다.",fix:"관찰은 트랙 옆에서 합니다. 수레가 가는 쪽에는 서지 않습니다.",fx:"hit",say:"깜짝이야!"}}]},
+   {phase:"실험 중",t:"질량 바꾸기",d:"수레 A에 추를 올려 다시 충돌시킵니다.",acts:[
+     {id:"back",label:"수레가 멈춘 것을 보고 제자리에 놓는다",need:1,set:{xA:130,xB:280},say:"제자리에 놓았습니다."},
+     {id:"addw",label:"멈춘 수레 A에 추를 올리고 고정한다",need:1,pre:["back"],set:{addw:1},say:"A 1.00 kg (예시).",early:{t:"추가 떨어졌습니다",what:"아직 구르는 수레에 추를 올리다가 추가 실험대 밖으로 떨어졌습니다.",why:"움직이는 수레 위에서는 추가 고정되지 않습니다.",fix:"수레가 완전히 멈춘 뒤에 추를 올리고 고정합니다.",fx:"foot",say:"쿵!"}},
+     {id:"again",label:"다시 알리고 가볍게 밀어 속력을 적는다",need:1,pre:["addw"],set:{xA:382,xB:426},say:"충돌 전 0.40 m/s, 충돌 후 0.27 m/s (예시). 운동량은 0.40 kg·m/s로 같습니다.",stu:"0.40 → 0.27"}]},
+   {phase:"실험 후",t:"정리",d:"측정이 끝났습니다.",acts:[
+     {id:"sto",label:"수레는 바퀴가 위로 가게 뒤집어 보관한다",need:1,set:{stored:1,flip:1},say:"수레를 뒤집어 두었습니다."},
+     {id:"wts",label:"추는 수를 세어 보관함에 넣는다",need:1,set:{addw:0,wt:0},say:"꺼낸 수와 넣은 수가 같습니다."},
+     {id:"cab",label:"센서 전선의 테이프를 떼고 감아 정리한다",need:1,say:"전선을 정리했습니다."},
+     {id:"chk",label:"바닥에 떨어진 추나 부품이 없는지 본다",need:1,say:"바닥이 깨끗합니다."},
+     {id:"t5",label:"수레를 바퀴가 아래로 가게 실험대 위에 그대로 둔다",bad:{t:"수레가 굴러 떨어졌습니다",what:"다음 반 학생이 실험대에 기대자 수레가 굴러 바닥에 떨어졌습니다.",why:"역학수레는 조금만 기울어도 구릅니다.",fix:"쓰지 않는 수레는 바퀴가 위로 가게 뒤집어 둡니다.",fx:"fall",say:"쿵!"}}]}
+  ],
+  kids:[
+   {s:"개구쟁이가 \"누가 더 세게 미나 해 보자\" 하며 수레를 양쪽에서 힘껏 밀어 정면충돌시키려 합니다.",fx:"hit",opts:[
+     ["완충 상자가 있으니 둔다",0,"세게 부딪힌 수레는 트랙 밖으로 튀어 나갑니다."],
+     ["멈추게 하고, 운동량 보존은 속력과 무관하다는 것을 다시 말해 준다",1,"가볍게 밀어도 실험 결과는 같습니다."],
+     ["수레를 더 무거운 것으로 바꿔 준다",0,"더 위험해집니다."]]},
+   {s:"개구쟁이가 장전한 용수철 발사 장치를 친구 쪽으로 겨누고 있습니다.",fx:"pinch",opts:[
+     ["장난이니 웃고 넘어간다",0,"걸쇠는 살짝만 건드려도 풀립니다."],
+     ["발사 장치를 트랙 쪽으로 돌리게 하고, 쓰지 않을 때는 풀어 두게 한다",1,"발사 방향에는 사람이 없어야 합니다."],
+     ["친구에게 피하라고 한다",0,"원인이 그대로 있습니다."]]},
+   {s:"기록지를 가지러 가던 학생이 바닥에 늘어진 센서 전선에 걸려 비틀거립니다. 센서가 실험대 끝으로 끌려옵니다.",fx:"trip",opts:[
+     ["전선을 실험대 위로 대충 올려 둔다",0,"다시 흘러내립니다."],
+     ["실험을 멈추고 전선을 테이프로 실험대와 바닥에 고정한다",1,"걸릴 전선을 없앱니다."],
+     ["학생에게 조심해서 다니라고 한다",0,"다음 학생이 또 걸립니다."]]},
+   {s:"추가 발등에 떨어진 학생이 \"괜찮아요\" 하면서도 발을 딛지 못합니다.",fx:"foot",opts:[
+     ["괜찮다니 자리에 앉아 쉬게 한다",0,"딛지 못하면 뼈를 다쳤을 수 있습니다."],
+     ["걷게 하지 말고 앉힌 뒤 보건실에 알린다",1,"움직이지 않게 하고 보건교사에게 넘깁니다."],
+     ["신발을 벗겨 발을 주물러 준다",0,"다친 곳을 누르면 안 됩니다."]]}
+  ],
+  quiz:[
+   {q:"트랙 양 끝에 두는 것은?",opts:[["추",0],["완충 상자나 스펀지",1],["아무것도 두지 않는다",0]],why:"수레가 트랙을 벗어나는 것에 대비합니다."},
+   {q:"쓰지 않는 수레는 어떻게 둡니까?",opts:[["바퀴가 위로 가게 뒤집어 둔다",1],["트랙 위에 세워 둔다",0],["실험대 가장자리에 둔다",0]],why:"뒤집어 둔 수레는 구르지 않습니다."},
+   {q:"수레를 세게 밀어야 결과가 잘 나옵니까?",opts:[["그렇다",0],["아니다. 운동량 보존은 속력과 무관하다",1],["질량이 클 때만 그렇다",0]],why:"가볍게 밀어도 충돌 전후의 운동량은 같습니다."},
+   {q:"센서 전선은?",opts:[["바닥에 늘어뜨린다",0],["테이프로 실험대나 바닥에 고정한다",1],["의자에 걸쳐 둔다",0]],why:"걸려 넘어지는 사고를 막습니다."},
+   {q:"용수철 발사 장치를 쓸 때 확인할 것은?",opts:[["용수철이 뜨거운지",0],["발사 방향에 사람이 없는지",1],["소리가 큰지",0]],why:"손가락 끼임도 함께 조심합니다."},
+   {q:"쓰지 않는 추는 어디에 둡니까?",opts:[["실험대 가장자리",0],["수레 위",0],["전용 보관함",1]],why:"떨어지면 발을 다칩니다."}
+  ],
+  free:{hint:"질량, 미는 속력, 충돌 종류를 바꾸어 밀어 봅니다. 완충 상자를 치우고도 밀어 봅니다.",
+    start:function(S){S.v={box:1,tape:1,wt:0,flip:1,xA:130,xB:280,addw:0,stored:0,fall:null,m1:0.5,m2:0.5,u:0.4,type:"st",run:0,fx:null};$("rU").value=0.4;},
+    hit:function(id,S){var v=S.v;if(v.run)return;
+      if(id==="push"){v.xA=130;v.xB=280;v.fall=null;v.hit=0;v.vA=v.u;v.vB=0;v.t=0;v.run=1;say("밉니다!");}
+      else if(id==="reset"){v.xA=130;v.xB=280;v.fall=null;say("제자리에 놓았습니다.");}
+      else if(id==="boxt")v.box=v.box?0:1;
+      else if(id==="mA05")v.m1=0.5;else if(id==="mA10")v.m1=1;else if(id==="mB05")v.m2=0.5;else if(id==="mB10")v.m2=1;
+      else if(id==="tSt")v.type="st";else if(id==="tEl")v.type="el";else return;
+      draw();},
+    check:function(){}
+  }
+};
+function cartTick(){
+  var v=S.v;if(!v||S.mode!=="free"||!v.run)return;var k=14;
+  if(!v.hit&&v.xA+44+v.vA*k>=v.xB){v.xA=v.xB-44;v.hit=1;var a=after(v);v.vA=a[0];v.vB=a[1];}
+  v.xA+=v.vA*k;v.xB+=v.vB*k;
+  if(v.xB>=426){if(v.box){v.xB=426;v.vB=0;}else if(v.xB>476){v.run=0;v.fall="B";draw();incident({t:"수레가 실험대에서 떨어졌습니다",what:"트랙 끝에 막아 줄 것이 없어 수레 B가 바닥으로 떨어졌습니다.",why:"역학수레는 마찰이 작아 트랙 끝까지 갑니다.",fix:"트랙 양 끝에 완충 상자나 스펀지를 둡니다.",fx:"fall",pen:0});return;}}
+  if(v.hit&&v.xA+44>=v.xB&&v.vA>v.vB){v.xA=v.xB-44;v.vA=v.vB;}
+  if(v.vA<0&&v.xA<=96){if(v.box){v.xA=96;v.vA=0;}else if(v.xA<50){v.run=0;v.fall="A";draw();incident({t:"수레가 실험대에서 떨어졌습니다",what:"튕겨 돌아온 수레 A가 트랙 뒤쪽 끝으로 떨어졌습니다.",why:"가벼운 수레는 무거운 수레에 부딪히면 되돌아옵니다.",fix:"완충 상자는 트랙 양 끝에 모두 둡니다.",fx:"fall",pen:0});return;}}
+  v.t++;
+  if((v.hit&&v.vA===0&&v.vB===0)||v.t>500){v.run=0;var a2=after(v);
+    if(v.u>1.0)say("너무 세게 밀었습니다. 운동량 보존은 속력과 무관합니다. 가볍게 미세요.","bad");
+    else say("충돌 전 "+(v.m1*v.u).toFixed(2)+", 충돌 후 "+(v.m1*a2[0]+v.m2*a2[1]).toFixed(2)+" kg·m/s. 운동량이 보존됩니다.","fine");}
+  draw();
+}
+window.addEventListener("DOMContentLoaded",function(){
+  $("rU").addEventListener("input",function(){if(S.mode!=="free"||S.v.run)return;S.v.u=+this.value;draw();});
+  setInterval(cartTick,40);
+});
+
+/* 공통 엔진: 단계 게임, 개구쟁이, 퀴즈. 페이지마다 PAGE = {steps, kids, quiz, init, render, free} 를 준다. */
+var $=function(id){return document.getElementById(id);};
+var S={mode:"game",step:0,done:{},v:{},score:100,kid:0,busy:false};
+var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches;
+
+function addScore(d){S.score=Math.max(0,Math.min(100,S.score+d));$("score").textContent=S.score;}
+function say(t,cls){var el=$("toast");el.textContent=t;el.className="toast"+(cls?" "+cls:"");}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+
+/* 학생 캐릭터: mood = ok | look | hurt | oh */
+function stu(mood,text){
+  var g=$("stu");if(!g)return;
+  var hurt=mood==="hurt",oh=mood==="oh";
+  $("stuEyes").style.display=hurt?"none":"";$("stuX").style.display=hurt?"":"none";
+  $("stuMouth").setAttribute("d",hurt?"M-7 -52 Q0 -60 7 -52":oh?"M-4 -55 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0":mood==="look"?"M-7 -57 Q0 -50 7 -57":"M-6 -56 H6");
+  var t=$("stuSay");t.textContent=text||"";t.setAttribute("class","s-say"+(hurt?" bad":mood==="look"?" good":""));
+}
+function shake(color){
+  var sc=$("scene");sc.classList.remove("shake");void sc.offsetWidth;sc.classList.add("shake");
+  var f=$("flash");f.style.background=color||"#fff";f.classList.remove("go");void f.offsetWidth;f.classList.add("go");
+}
+function openOv(calm,title,html,btn,cb){
+  $("dlg").className="dialog"+(calm?" calm":"");$("ovTitle").textContent=title;$("ovBody").innerHTML=html;
+  var b=$("ovBtn");b.textContent=btn||"확인";b.hidden=!btn;
+  b.onclick=function(){$("ov").hidden=true;if(cb)cb();};
+  $("ov").hidden=false;if(btn)b.focus();
+}
+function incident(o,cb){
+  var pen=o.pen==null?10:o.pen;addScore(-pen);shake(o.color||"#ff5d5d");stu("hurt",o.say||"앗!");
+  if(o.fx)S.v.fx=o.fx;draw();
+  setTimeout(function(){
+    openOv(false,o.t,"<p>"+esc(o.what)+"</p><h3>왜 이런 일이 생겼나요</h3><p>"+esc(o.why)+"</p><h3>이렇게 합니다</h3><p>"+esc(o.fix)+"</p>"+(pen?"<p class='hint'>안전 점수 −"+pen+"</p>":""),"다시 해 보기",function(){S.v.fx=null;stu("ok","");draw();if(cb)cb();});
+  },reduce?0:500);
+}
+function draw(){PAGE.render(S);}
+
+/* ---------- 단계 게임 ---------- */
+function curActs(){return PAGE.steps[S.step].acts;}
+function findAct(id){var a=curActs();for(var i=0;i<a.length;i++)if(a[i].id===id)return a[i];return null;}
+function doAct(id){
+  if(S.mode!=="game"||!$("ov").hidden)return;
+  var a=findAct(id);
+  if(!a){say("이 단계에서 할 일이 아닙니다. 오른쪽 목록을 보세요.");return;}
+  if(S.done[id]&&!a.bad)return;
+  if(a.bad){incident(a.bad);return;}
+  if(a.pre){for(var i=0;i<a.pre.length;i++)if(!S.done[a.pre[i]]){incident(a.early||{t:"순서가 바뀌었습니다",what:"앞에서 해야 할 일을 건너뛰었습니다.",why:"순서에는 까닭이 있습니다.",fix:"목록을 다시 읽고 먼저 할 일을 찾습니다."});return;}}
+  S.done[id]=true;if(a.set)for(var k in a.set)S.v[k]=a.set[k];
+  stu(a.mood||"look",a.stu||"");say(a.say||"좋습니다.","fine");showStep();draw();
+}
+function pick(attr){var ids=attr.split(" "),f=null;for(var i=0;i<ids.length;i++){var a=findAct(ids[i]);if(a&&!S.done[a.id])return a.id;if(a&&!f)f=a.id;}return f||ids[0];}
+function stepDone(){var a=curActs();for(var i=0;i<a.length;i++)if(a[i].need&&!S.done[a[i].id])return false;return true;}
+function showStep(){
+  var st=PAGE.steps[S.step],n=PAGE.steps.length,h="";
+  $("stepNo").textContent=(S.step+1)+" / "+n+" 단계 · "+st.phase;
+  for(var i=0;i<n;i++)h+="<li class='"+(i<S.step?"done":i===S.step?"now":"")+"'></li>";$("stepBar").innerHTML=h;
+  $("stepT").textContent=st.t;$("stepD").textContent=st.d;
+  h="";st.acts.forEach(function(a){h+="<button class='opt"+(S.done[a.id]?" right":"")+"' data-do='"+a.id+"'>"+(S.done[a.id]?"✓ ":"")+esc(a.label)+"</button>";});
+  $("acts").innerHTML=h;
+  $("next").disabled=!stepDone();$("next").textContent=S.step===n-1?(PAGE.noun||"실험")+" 마치기":"다음 단계";
+  var w=document.querySelectorAll("[data-act]");
+  for(i=0;i<w.length;i++){var a=findAct(pick(w[i].getAttribute("data-act")));w[i].classList.toggle("want",!!(a&&a.need&&!S.done[a.id]));}
+}
+function nextStep(){
+  if(!stepDone())return;
+  if(S.step<PAGE.steps.length-1){S.step++;var st=PAGE.steps[S.step];if(st.enter)for(var k in st.enter)S.v[k]=st.enter[k];stu("ok","");say(st.d);showStep();draw();return;}
+  var g=S.score>=90?"아주 안전하게 마쳤습니다.":S.score>=70?"마쳤습니다. 사고가 났던 대목을 다시 떠올려 보세요.":"마쳤지만 사고가 여러 번 났습니다. 처음부터 다시 해 봅시다.";
+  openOv(true,(PAGE.noun||"실험")+"을 마쳤습니다","<p>안전 점수 <b>"+S.score+"</b>점. "+g+"</p><h3>기억할 것</h3><ul>"+PAGE.recap.map(function(x){return "<li>"+esc(x)+"</li>";}).join("")+"</ul>","처음부터 다시",resetGame);
+}
+function resetGame(){S.step=0;S.done={};S.v={};S.score=100;$("score").textContent=100;PAGE.init(S);var st=PAGE.steps[0];stu("ok","");say(st.d);showStep();draw();}
+
+/* ---------- 개구쟁이 ---------- */
+function kid(){
+  if(!$("ov").hidden)return;
+  var k=PAGE.kids[S.kid%PAGE.kids.length];S.kid++;
+  S.v.fx=k.fx||"kid";shake("#ffb020");stu("oh","어?");draw();
+  var h="<p>"+esc(k.s)+"</p><h3>어떻게 할까요?</h3><div class='opts'>";
+  k.opts.forEach(function(o,i){h+="<button class='opt' data-k='"+i+"'>"+esc(o[0])+"</button>";});
+  h+="</div><div class='qfeed' id='kfeed'></div>";
+  openOv(false,"개구쟁이 등장!",h,null,null);
+  var bs=$("ovBody").querySelectorAll("[data-k]");
+  Array.prototype.forEach.call(bs,function(b){b.onclick=function(){
+    var o=k.opts[+b.getAttribute("data-k")];
+    if(o[1]){b.classList.add("right");addScore(5);$("kfeed").textContent="맞습니다. "+o[2]+" (+5)";
+      Array.prototype.forEach.call(bs,function(x){x.disabled=true;});
+      var ob=$("ovBtn");ob.hidden=false;ob.textContent=(PAGE.noun||"실험")+"으로 돌아가기";ob.onclick=function(){$("ov").hidden=true;S.v.fx=null;stu("ok","");draw();};ob.focus();
+    }else{b.classList.add("wrong");b.disabled=true;addScore(-5);$("kfeed").textContent=o[2]+" (−5) 다시 골라 보세요.";}
+  };});
+}
+
+/* ---------- 퀴즈 ---------- */
+function buildQuiz(){
+  var h="",ok=0,ans=0;
+  PAGE.quiz.forEach(function(q,i){
+    h+="<div class='q'><h3>"+(i+1)+". "+esc(q.q)+"</h3><div class='opts'>";
+    q.opts.forEach(function(o,j){h+="<button class='opt' data-q='"+i+"' data-o='"+j+"'>"+esc(o[0])+"</button>";});
+    h+="</div><div class='qfeed' id='qf"+i+"'></div></div>";
+  });
+  $("quizList").innerHTML=h;$("quizRes").textContent="";
+  Array.prototype.forEach.call($("quizList").querySelectorAll("[data-q]"),function(b){b.onclick=function(){
+    var i=+b.getAttribute("data-q"),q=PAGE.quiz[i],o=q.opts[+b.getAttribute("data-o")];
+    Array.prototype.forEach.call($("quizList").querySelectorAll("[data-q='"+i+"']"),function(x,j){x.disabled=true;if(q.opts[j][1])x.classList.add("right");});
+    if(o[1])ok++;else b.classList.add("wrong");ans++;
+    $("qf"+i).textContent=(o[1]?"맞습니다. ":"아닙니다. ")+q.why;
+    if(ans===PAGE.quiz.length)$("quizRes").textContent=PAGE.quiz.length+"문제 가운데 "+ok+"문제를 맞혔습니다.";
+  };});
+}
+
+/* ---------- 모드 ---------- */
+function setMode(m){
+  S.mode=m;
+  Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(t){t.setAttribute("aria-selected",t.getAttribute("data-mode")===m?"true":"false");});
+  $("gameCard").hidden=m!=="game";$("freeCard").hidden=m!=="free";$("quizCard").hidden=m!=="quiz";
+  S.v.fx=null;
+  Array.prototype.forEach.call(document.querySelectorAll(".want"),function(x){x.classList.remove("want");});
+  if(m==="game"){resetGame();}
+  if(m==="free"){S.v={};PAGE.init(S);PAGE.free.start(S);stu("ok","");say(PAGE.free.hint);draw();}
+  if(m==="quiz"){S.v={};PAGE.init(S);buildQuiz();stu("ok","");say((PAGE.noun||"실험")+"이 끝난 뒤 마무리로 풀어 봅니다.");draw();}
+}
+document.addEventListener("click",function(e){
+  var t=e.target.closest?e.target.closest("[data-do],[data-act],[data-free]"):null;if(!t)return;
+  if(t.hasAttribute("data-do"))doAct(t.getAttribute("data-do"));
+  else if(t.hasAttribute("data-act")){if(S.mode==="game")doAct(pick(t.getAttribute("data-act")));else if(S.mode==="free"&&PAGE.free.hit)PAGE.free.hit(t.getAttribute("data-act"),S);}
+  else if(S.mode==="free")PAGE.free.hit(t.getAttribute("data-free"),S);
+});
+document.addEventListener("keydown",function(e){
+  if((e.key==="Enter"||e.key===" ")&&e.target.classList&&e.target.classList.contains("hit")){e.preventDefault();e.target.dispatchEvent(new MouseEvent("click",{bubbles:true}));}
+});
+Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(t){t.addEventListener("click",function(){setMode(t.getAttribute("data-mode"));});});
+$("next").addEventListener("click",nextStep);
+$("kidBtn").addEventListener("click",kid);
+var framed=false;try{framed=window.self!==window.top;}catch(e){framed=true;}
+if(framed)$("home").hidden=true;else $("home").addEventListener("click",function(){location.href="index.html";});
+setMode("game");
+
+</script><script id="m-js">
+function mFsEl(){return document.fullscreenElement||document.webkitFullscreenElement||null;}
+function mLock(){try{var o=screen.orientation;if(o&&o.lock){var p=o.lock("landscape");if(p&&p.catch)p.catch(function(){});}}catch(e){}}
+function mEnter(cb){var el=document.documentElement,rq=el.requestFullscreen||el.webkitRequestFullscreen,fired=false;
+  function fin(){if(fired)return;fired=true;var ok=!!mFsEl();if(ok)mLock();cb(ok);}
+  if(!rq){fired=true;cb(false);return;}
+  try{var p=rq.call(el);if(p&&p.then)p.then(function(){setTimeout(fin,50);},fin);setTimeout(fin,900);}catch(e){fin();}}
+function mExit(){try{var f=document.exitFullscreen||document.webkitExitFullscreen;if(f&&mFsEl())f.call(document);}catch(e){}}
+function mIsMobile(){try{return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(window.matchMedia("(pointer:coarse)").matches&&Math.min(screen.width,screen.height)<700);}catch(e){return false;}}
+
+(function(){
+  var bar=document.querySelector(".bar,.top");if(!bar)return;
+  var back=document.getElementById("home")||document.getElementById("btnBack");
+  var framed=false;try{framed=window.self!==window.top;}catch(e){framed=true;}
+  var hosted=false,on=false;
+  var sc=document.querySelector(".scene");
+  if(sc){var sw=document.createElement("p");sw.className="m-swipe";sw.textContent="← 그림을 옆으로 밀어서 봅니다 →";
+    var host=sc.parentNode.classList.contains("wrap")?sc:sc.parentNode;
+    var box=sc;
+    if(host===sc){var sv=sc.querySelector("svg");box=document.createElement("div");box.className="m-scroll";sc.insertBefore(box,sv);box.appendChild(sv);sc.classList.add("m-noscroll");sc.insertBefore(sw,box.nextSibling);}
+    else host.insertBefore(sw,sc.nextSibling);
+    var cen=function(){if(box.scrollWidth>box.clientWidth+4)box.scrollLeft=(box.scrollWidth-box.clientWidth)/2;};
+    setTimeout(cen,60);window.addEventListener("resize",function(){setTimeout(cen,60);});}
+  (function(){
+    var mq=window.matchMedia("(orientation:landscape) and (max-height:560px)"),root=document.documentElement;
+    var side=document.querySelector(".side")||document.getElementById("panel"),stage=document.querySelector(".stage");
+    var svg=sc&&sc.querySelector("svg"),ov=document.getElementById("ov"),dlg=document.getElementById("dlg");
+    if(!side)return;
+    if(!stage&&sc){stage=sc;root.classList.add("m-panel");}
+    function optics(){var op=side.querySelector(".optics");if(!op){side.classList.remove("m-opt-on");return;}
+      if(side.querySelector(".m-optbtn"))return;
+      var ob=document.createElement("button");ob.type="button";ob.className="m-optbtn";
+      var lab=function(){ob.textContent=side.classList.contains("m-opt-on")?"← 부품 고르기":"빛이 지나가는 길 보기";};lab();
+      ob.onclick=function(){side.classList.toggle("m-opt-on");lab();fit();};
+      var h=side.querySelector("h2");side.insertBefore(ob,h?h.nextSibling:side.firstChild);}
+    var Z0=.92,Z1=1.34,cur=0,first=null,pager=null,busy=false,tm=0;
+    function vis(el){return Array.prototype.filter.call(el.children,function(c){return !c.hidden&&c.offsetParent!==null;});}
+    function setZ(l,z){l.forEach(function(c){c.style.zoom=z;});}
+    function over(el){return el.scrollHeight>el.clientHeight;}
+    function search(test,apply,lo,hi){apply(hi);if(!test())return hi;apply(lo);if(test())return lo;
+      for(var i=0;i<6;i++){var m=(lo+hi)/2;apply(m);if(test())hi=m;else lo=m;}lo=Math.round(lo*985)/1000;apply(lo);return lo;}
+    function quiz(on){
+      var qs=side.querySelectorAll(".q"),card=qs.length?qs[0].closest(".card"):null,show=on&&card&&!card.hidden;
+      root.classList.toggle("m-quiz",!!(show&&stage));
+      if(!qs.length)return;
+      if(qs[0]!==first){first=qs[0];cur=0;}
+      if(cur>=qs.length)cur=qs.length-1;
+      Array.prototype.forEach.call(qs,function(q,i){q.classList.toggle("m-cur",i===cur);});
+      if(!pager||!pager.parentNode){pager=document.createElement("div");pager.className="m-pager";
+        pager.innerHTML="<button type='button'>← 앞 문제</button><span></span><button type='button'>다음 문제 →</button>";
+        pager.firstChild.onclick=function(){cur--;fit();};pager.lastChild.onclick=function(){cur++;fit();};
+        first.parentNode.parentNode.insertBefore(pager,first.parentNode.nextSibling);}
+      var t=(cur+1)+" / "+qs.length;if(pager.children[1].textContent!==t)pager.children[1].textContent=t;
+      pager.firstChild.disabled=cur<=0;pager.lastChild.disabled=cur>=qs.length-1;
+    }
+    function fit(){
+      if(busy)return;busy=true;
+      var on=mq.matches;root.classList.toggle("m-land",on);quiz(on);optics();
+      var gt=document.getElementById("gtoast"),gc=document.getElementById("gasCard"),sp=stage&&stage.querySelector(".spec");
+      if(gt&&sp){if(!gt.m0){gt.m0=gt.parentNode;gt.m1=gt.nextSibling;}
+        if(on&&gt.parentNode!==stage)stage.insertBefore(gt,sp);else if(!on&&gt.parentNode===stage)gt.m0.insertBefore(gt,gt.m1);
+        var gp=document.getElementById("gamePanel");gt.style.display=(on&&gp&&gp.hidden)?"none":"";}
+      if(gc&&sp){if(!gc.m0)gc.m0=gc.parentNode;
+        if(on&&gc.parentNode!==sp)sp.appendChild(gc);else if(!on&&gc.parentNode===sp)gc.m0.appendChild(gc);}
+      if(!on){setZ(Array.prototype.slice.call(side.children),"");if(svg)svg.style.maxHeight="";var c0=document.querySelector(".spec canvas");if(c0)c0.style.maxHeight="";if(dlg)dlg.style.zoom="";root.removeAttribute("data-mz");}
+      else{
+        var h2=side.id==="panel"&&side.querySelector("h2");if(h2)h2.classList.toggle("m-hide",!!side.querySelector(".seg"));
+        var cv=stage&&stage.querySelector(".spec canvas"),fx=(sc&&sc.offsetParent!==null)?svg:(cv&&cv.offsetParent!==null?cv:null);
+        if(cv&&fx!==cv)cv.style.maxHeight="";
+        if(stage&&fx&&stage.offsetParent!==null){
+          fx.style.maxHeight="";var h=fx.getBoundingClientRect().height,room=stage.clientHeight-(stage.scrollHeight-h)-2;
+          fx.style.maxHeight=Math.max(fx===cv?50:130,Math.floor(room))+"px";}
+        var l=vis(side),z=search(function(){return over(side);},function(v){setZ(l,v);},Z0,Z1);
+        root.setAttribute("data-mz",z.toFixed(2)+(over(side)?" over":""));
+        if(ov&&dlg&&!ov.hidden){search(function(){return over(dlg)||dlg.getBoundingClientRect().height>window.innerHeight-8;},function(v){dlg.style.zoom=v;},.72,1.3);}
+      }
+      setTimeout(function(){busy=false;},0);
+    }
+    function later(){clearTimeout(tm);tm=setTimeout(fit,50);}
+    var spec=stage&&stage.querySelector(".spec"),mt=stage&&stage.querySelector(".meters");
+    if(spec&&mt){var sb=document.createElement("button");sb.type="button";sb.className="m-specbtn";sb.textContent="스펙트럼 보기";
+      sb.onclick=function(){var v=stage.classList.toggle("m-spec-on");sb.textContent=v?"장치 보기":"스펙트럼 보기";fit();};mt.appendChild(sb);}
+    var o={subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["hidden","class"]};
+    var mo=new MutationObserver(later);mo.observe(side,o);
+    if(stage)Array.prototype.forEach.call(stage.children,function(c){if(c!==sc&&!c.contains(sc)&&!c.querySelector("svg"))mo.observe(c,o);});
+    if(ov)mo.observe(ov,o);
+    ["gtoast","gasCard"].forEach(function(i){var e=document.getElementById(i);if(e)mo.observe(e,o);});
+    Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(t){t.addEventListener("click",later);});
+    window.addEventListener("resize",later);if(mq.addEventListener)mq.addEventListener("change",later);
+    window.mFit=fit;setTimeout(fit,80);window.addEventListener("load",later);
+  })();
+  var b=document.createElement("button");b.type="button";b.className="m-fs";b.textContent="전체화면";
+  bar.appendChild(b);
+  if(back&&/모음/.test(back.textContent))back.textContent="← 첫 화면";
+  function paint(){b.textContent=on?"전체화면 끝":"전체화면";b.setAttribute("aria-pressed",on?"true":"false");if(hosted&&back)back.hidden=!on;}
+  function post(m){try{window.parent.postMessage(m,"*");}catch(e){}}
+  b.addEventListener("click",function(){
+    if(hosted){post({lab:"fs"});return;}
+    if(mFsEl()){mExit();return;}
+    mEnter(function(ok){if(!ok){b.textContent="이 브라우저는 전체화면을 지원하지 않습니다";setTimeout(paint,2500);}});
+  });
+  if(back&&framed)back.addEventListener("click",function(){if(hosted)post({lab:"home"});});
+  function ch(){if(!hosted){on=!!mFsEl();paint();}}
+  document.addEventListener("fullscreenchange",ch);document.addEventListener("webkitfullscreenchange",ch);
+  window.addEventListener("message",function(e){var d=e.data;if(!d||d.labHost!==1)return;hosted=true;on=!!d.fs;paint();});
+  if(framed)post({lab:"hello"});
+})();
+</script>
+</body>
+</html>

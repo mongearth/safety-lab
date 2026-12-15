@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>물리·지구과학 안전 가상 실험실</title>
+<meta name="claude:search" content="물리와 지구과학 실험을 화면에서 미리 해 보는 안전 시뮬레이션 모음입니다. 기체 방전관과 스펙트럼 관찰, 천체 망원경 조립과 태양 관측, 전기 회로, 레이저 간섭, 역학수레 충돌, 해안 지질 답사, 수조 실험, 편광현미경을 게임처럼 따라 하면서 안전 수칙을 지켜야 다음 단계로 넘어갑니다. 실험 전·중·후 점검표와 수업 활용 방법도 함께 실려 있습니다. 어두운 실험실 느낌의 과학 수업용 가상 실험 페이지입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0f1418; --panel:#182028; --panel-2:#1f2a34; --line:#2c3a47;
+  --ink:#e8eef2; --muted:#93a3b0; --accent:#ffb020; --ok:#3ecf8e; --danger:#ff5d5d; --sky:#6fb7ff;
+  --font-display:"Do Hyeon","Malgun Gothic",sans-serif;
+  --font-body:"IBM Plex Sans KR","Malgun Gothic",sans-serif;
+  /* layout: 위에 고정 메뉴, 아래에 모음 화면 또는 선택한 실험(iframe) 한 가지 */
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.6;display:flex;flex-direction:column}
+a{color:var(--sky)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.nav{display:flex;flex-wrap:nowrap;align-items:center;gap:6px;padding:10px 14px;overflow-x:auto;scrollbar-width:thin;background:#0b1013;border-bottom:1px solid var(--line)}
+.brand{font-family:var(--font-display);font-size:18px;margin-right:auto;padding-right:8px;white-space:nowrap;flex:none}
+.brand span{color:var(--accent)}
+.nav button{flex:none;white-space:nowrap;font-size:13px;border:1px solid var(--line);background:transparent;padding:5px 8px;border-radius:4px;color:var(--muted)}
+.nav button[aria-current="page"]{border-color:var(--accent);color:var(--accent);font-weight:600}
+#home{flex:1;overflow:auto}
+.inner{max-width:1080px;margin:0 auto;padding:28px 18px 40px;display:flex;flex-direction:column;gap:28px}
+h1{font-family:var(--font-display);font-weight:400;font-size:clamp(30px,5vw,46px);line-height:1.15;margin:0 0 10px;text-wrap:balance}
+h1 em{font-style:normal;color:var(--accent)}
+.lead{max-width:62ch;color:#c6d0d7;margin:0}
+h2{font-family:var(--font-display);font-weight:400;font-size:24px;margin:0 0 12px}
+.labs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (max-width:720px){.labs{grid-template-columns:minmax(0,1fr)}}
+.lab{display:flex;flex-direction:column;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:0;overflow:hidden}
+.lab:hover{border-color:var(--accent)}
+.lab svg{display:block;width:100%;height:auto;background:#070a0c}
+.lab div{padding:14px 16px 16px}
+.lab h3{font-family:var(--font-display);font-weight:400;font-size:24px;margin:0 0 4px}
+.lab p{margin:0 0 10px;color:#c6d0d7}
+.lab .go{color:var(--accent);font-weight:600}
+.tag{display:inline-block;font-size:12.5px;color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:1px 7px;margin:0 4px 6px 0}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media (max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
+.phase{border-top:4px solid var(--accent);background:var(--panel);padding:12px 16px 14px;border-radius:0 0 6px 6px}
+.phase h3{margin:0 0 6px;font-size:17px}
+.phase ul{margin:0;padding-left:18px}
+.phase li{margin-bottom:4px}
+.use{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 18px}
+.use ol{margin:0;padding-left:22px;max-width:70ch}
+.use li{margin-bottom:6px}
+.src{font-size:13.5px;color:var(--muted);max-width:80ch}
+#frameWrap{flex:1;min-height:0}
+iframe{display:block;width:100%;height:100%;border:0;background:var(--bg)}
+[hidden]{display:none !important}
+
+/* home views */
+.views{display:flex;gap:6px;flex-wrap:wrap}
+.views button{border:1px solid var(--line);background:var(--panel);padding:8px 14px;border-radius:4px;color:var(--muted);font-size:15px;min-height:40px}
+.views button[aria-selected="true"]{background:var(--accent);color:#1a1300;border-color:var(--accent);font-weight:700}
+.view>h2{margin-bottom:6px}.view>.sub{color:#c6d0d7;margin:0 0 14px;max-width:70ch}
+.lab{position:relative}
+.lab .no{position:absolute;left:8px;top:8px;width:30px;height:30px;border-radius:50%;background:var(--accent);color:#1a1300;font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center;padding:0}
+.subj{display:block;color:var(--accent);font-size:13.5px;font-weight:600;margin:0 0 2px}
+.ord{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.grp4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:820px) and (orientation:portrait){.ord,.grp4{grid-template-columns:minmax(0,1fr)}}
+.grp4 .ocol button{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--panel-2);border-radius:4px;padding:6px 10px;margin-top:6px;min-height:38px}
+.grp4 .ocol button:hover{border-color:var(--accent)}
+.grp4 .why{margin:0 0 4px;color:#c6d0d7;font-size:14.5px}
+.notes{margin-top:12px}.notes .src{margin:0 0 8px}
+.pgr{display:flex;align-items:center;gap:10px;margin-top:8px}
+.pgr button{border:1px solid var(--line);background:var(--panel-2);border-radius:4px;padding:4px 14px;min-height:36px}
+.pgr button:disabled{opacity:.4}.pgr span{font-weight:600}
+.ocol{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:0 0 6px 6px;padding:12px 16px 14px}
+.ocol h3{margin:0 0 8px;font-size:18px}
+.ocol ol{margin:0;padding-left:22px}.ocol li{margin-bottom:8px}
+.ocol li b{color:var(--accent);font-weight:600}
+.path{list-style:none;padding-left:0 !important}
+.path .gl{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:3px 0}
+.path button{border:1px solid var(--line);background:var(--panel-2);border-radius:4px;padding:3px 9px;font-size:14.5px;min-height:34px}
+.path button:hover{border-color:var(--accent)}
+.path .why{display:block;color:#c6d0d7;font-size:14.5px}
+.tip{margin:8px 0 0;padding:6px 10px;border-left:4px solid var(--sky);background:var(--panel-2);font-size:14.5px}
+.curr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (max-width:720px){.curr{grid-template-columns:minmax(0,1fr)}}
+.cc{display:block;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+.cc:hover{border-color:var(--accent)}
+.cc h3{margin:0;font-size:17px;display:inline}.cc .subj{display:inline;margin-left:8px}
+.cc p{margin:4px 0 0;font-size:14.5px;color:#c6d0d7}.cc code{font-family:inherit;color:var(--sky);font-weight:600;margin-right:4px}
+.cc .when{color:var(--muted)}
+.curr{align-items:start}
+.cc .lv{display:inline-block;min-width:1.6em;margin-right:6px;color:var(--accent);font-weight:700;font-size:.9em}
+.cc code{margin-left:2px}
+.nav .brand{margin-right:4px}
+.nav-r{margin-left:auto;position:sticky;right:-14px;display:flex;gap:6px;background:#0b1013;padding:0 0 0 10px;flex:none}
+.nav .nav-r button{border-color:var(--accent);color:var(--accent)}
+.pre{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:0 6px 6px 0;padding:10px 16px}
+.pre h2{font-size:19px;margin:0 0 4px}.pre ul{margin:0;padding-left:18px;display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
+.pick{margin:0}
+#share{position:fixed;inset:0;z-index:35;background:rgba(5,8,10,.9);display:flex;align-items:center;justify-content:center;padding:14px}
+#share[hidden]{display:none}
+.sharebox{position:relative;background:var(--panel);border:1px solid var(--line);border-top:5px solid var(--accent);border-radius:6px;padding:18px 20px;max-width:760px;width:100%;max-height:100%;overflow:auto}
+#shareX{position:absolute;right:10px;top:8px;border:1px solid var(--line);background:transparent;border-radius:4px;padding:4px 12px;min-height:36px}
+.qrbox{display:flex;gap:28px;align-items:center;flex-wrap:wrap}
+.qr{display:block;width:min(70vw,320px);height:auto;border-radius:8px;flex:none}
+.qrtx{flex:1;min-width:240px}.qrtx h2{margin:0 0 6px}
+.qrtx input{width:100%;background:var(--panel);border:1px solid var(--line);color:var(--ink);border-radius:4px;padding:8px 10px;font:inherit;font-size:14px;margin:8px 0}
+.qrtx .row{display:flex;gap:8px;flex-wrap:wrap}
+.qrtx button{border:1px solid var(--accent);background:var(--accent);color:#1a1300;font-weight:700;border-radius:4px;padding:8px 16px;min-height:40px}
+.qrtx button.ghost{background:transparent;color:var(--accent)}
+#qrMsg{min-height:1.5em;color:var(--ok);margin:6px 0 0;font-size:14.5px}
+@media (orientation:landscape) and (max-height:560px){
+  .inner{padding:6px 10px;gap:6px;max-width:none}
+  .view>h2,.view>.sub,.hd .lead{display:none}
+  .hd h1{font-size:21px;margin:0}
+  .pre{padding:4px 10px}.pre h2{display:none}.pre ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px;font-size:14px}.pre li{margin:0}
+  .lab svg{height:62px}
+  .views button{padding:3px 12px;min-height:34px;font-size:14px}
+  .labs{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .lab p,.lab .tag,.lab br,.lab .go{display:none}
+  .lab div{padding:6px 10px 8px}.lab h3{font-size:17px;line-height:1.25;margin:0}
+  .lab .no{width:26px;height:26px;font-size:15px;left:6px;top:6px}
+  .ord,.grp4{gap:8px}.ocol{padding:8px 12px}.ocol h3{margin:0 0 4px}.ocol li{margin-bottom:4px}.tip{margin-top:6px}
+  .curr{gap:6px}.cc{padding:6px 10px}
+  .cols{gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}.phase{padding:8px 12px}
+  .curr{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .nav-r{right:-8px}
+  .sharebox{padding:10px 16px}.qrbox{flex-wrap:nowrap;gap:20px}.qr{width:auto;height:calc(100vh - 70px);max-height:300px}
+}
+</style><style id="m-css">
+.m-fs{flex:none;white-space:nowrap;font-size:13px;border:1px solid var(--accent);background:transparent;padding:5px 8px;border-radius:4px;color:var(--accent)}
+@supports (height:100dvh){html,body{height:100dvh}}
+html.m-fs-on.m-lab .nav{display:none}
+#mRot{display:none;position:fixed;left:8px;right:8px;top:8px;z-index:30;background:#1a1300;color:#ffd27a;border:1px solid #ffb020;border-radius:6px;padding:10px 12px;font-size:15px;line-height:1.45;align-items:center;gap:10px}
+#mRot button{flex:none;border:1px solid #ffb020;background:transparent;color:#ffd27a;border-radius:4px;padding:6px 10px;font-size:14px}
+@media (orientation:portrait){html.m-mobile.m-fs-on:not(.m-rot-x) #mRot{display:flex}}
+#mStart{position:fixed;inset:0;z-index:40;background:rgba(5,8,10,.92);display:flex;align-items:center;justify-content:center;padding:20px}
+#mStart[hidden]{display:none}
+#mStart div{max-width:420px;text-align:center}
+#mStart h2{font-family:var(--font-display);font-weight:400;font-size:26px;margin:0 0 10px;color:var(--ink)}
+#mStart p{margin:0 0 18px;font-size:16px;color:var(--muted);line-height:1.6}
+#mStart button{display:block;width:100%;margin:0 0 10px;padding:14px 16px;font-size:17px;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:#1a1300;font-weight:700}
+#mStart button.sub{background:transparent;color:var(--ink);border-color:var(--line);font-weight:500}
+#mStart svg{width:96px;height:72px;margin:0 auto 12px;display:block}
+@media (max-width:760px){.brand{font-size:16px}.brand span{display:none}}
+@media (pointer:coarse){.nav button{min-height:38px;padding:5px 11px;font-size:14px}}
+@media (orientation:landscape) and (max-height:560px){.nav{padding:4px 8px}.nav button{min-height:32px;padding:3px 9px}.brand{font-size:15px}}
+</style>
+</head>
+<body>
+<nav class="nav" aria-label="실험 선택">
+  <div class="brand">물리·지구과학 <span>안전 가상 실험실</span></div>
+  <button id="nav-home" data-go="">첫 화면</button>
+  <button id="nav-circuit" data-go="circuit" title="전기 회로" aria-label="전기 회로">회로</button>
+  <button id="nav-tank" data-go="tank" title="수조 실험" aria-label="수조 실험">수조</button>
+  <button id="nav-discharge" data-go="discharge" title="기체 방전관" aria-label="기체 방전관">방전관</button>
+  <button id="nav-laser" data-go="laser" title="레이저 간섭" aria-label="레이저 간섭">레이저</button>
+  <button id="nav-telescope" data-go="telescope" title="천체 망원경" aria-label="천체 망원경">망원경</button>
+  <button id="nav-cart" data-go="cart" title="역학수레" aria-label="역학수레">수레</button>
+  <button id="nav-micro" data-go="micro" title="편광현미경" aria-label="편광현미경">현미경</button>
+  <button id="nav-fieldtrip" data-go="fieldtrip" title="지질 답사" aria-label="지질 답사">답사</button>
+  <div class="nav-r"><button id="nav-share" type="button" aria-haspopup="dialog">공유</button></div>
+</nav>
+
+<div id="home">
+  <div class="inner">
+    <div class="views" role="tablist" aria-label="첫 화면 보기">
+      <button type="button" role="tab" data-view="labs" aria-selected="true">실험 고르기</button>
+      <button type="button" role="tab" data-view="order" aria-selected="false">추천 순서</button>
+      <button type="button" role="tab" data-view="how" aria-selected="false">하는 방법</button>
+      <button type="button" role="tab" data-view="curr" aria-selected="false">교육과정</button>
+      <button type="button" role="tab" data-view="check" aria-selected="false">세 번 점검</button>
+    </div>
+    <section class="view" id="v-labs">
+      <header class="hd">
+        <h1>실험실에 들어가기 전에, <em>화면에서 먼저</em> 해 봅니다</h1>
+      <p class="lead">전기와 빛, 무거운 장비는 위험이 눈에 잘 보이지 않습니다. 실제 실험을 하기 전에 학생과 함께 순서를 따라가며 어디서 사고가 나는지 미리 겪어 보세요. 수칙을 빠뜨리면 다음 단계로 넘어가지 않습니다.</p>
+      </header>
+      <div class="pre">
+        <h2>시작하기 전에</h2>
+        <ul>
+          <li>번호 순서대로 합니다. 시간이 없으면 ①, ④, ⑧만 합니다.</li>
+          <li>한 실험은 탭 번호대로 게임, 자유 실험, 퀴즈 순서로 합니다.</li>
+          <li>휴대폰은 가로로 돌리고 오른쪽 위 ‘전체화면’을 누릅니다.</li>
+          <li>화면 속 실험은 실제 실험을 대신하지 않습니다.</li>
+        </ul>
+      </div>
+      <h2 class="pick">실험 고르기</h2>
+      <div class="labs">
+        <button class="lab" data-go="circuit">
+          <span class="no" aria-label="추천 순서 1">1</span>
+          <svg viewBox="0 0 400 170" aria-hidden="true">
+            <rect x="110" y="24" width="250" height="122" rx="8" fill="#e9e3d3"/>
+            <path d="M70 70 H90 V50 H330 V120 H90 V100 H70" fill="none" stroke="#d94f3d" stroke-width="5" stroke-linejoin="round"/>
+            <rect x="170" y="38" width="56" height="24" rx="4" fill="#c9a15b" stroke="#6b5330"/><rect x="250" y="38" width="56" height="24" rx="4" fill="#ff7a4d" stroke="#6b5330"/>
+            <circle cx="130" cy="50" r="17" fill="#f2f5f7" stroke="#2a3138" stroke-width="2"/><text x="130" y="56" text-anchor="middle" font-size="16" font-weight="700" fill="#2a3138">A</text>
+            <rect x="20" y="56" width="56" height="58" rx="6" fill="#48555f"/><rect x="28" y="64" width="40" height="18" rx="2" fill="#0d1215"/><text x="64" y="78" text-anchor="end" font-size="11" fill="#7be0b0">0.0 V</text>
+          </svg>
+          <div>
+            <span class="subj">물리학 · 고2~3</span>
+            <h3>전기 회로: 저항의 직렬·병렬 연결</h3>
+            <p>연결은 OFF, 시작은 0 V. 전류계와 전압계 연결, 합선, 달아오르는 저항을 미리 겪어 봅니다. 전압과 연결을 바꾸며 열이 어떻게 달라지는지도 봅니다.</p>
+            <span class="tag">합선</span><span class="tag">발열</span><span class="tag">젖은 손</span><span class="tag">계기 연결</span><br>
+            <span class="go">실험 시작 →</span>
+          </div>
+        </button>
+        <button class="lab" data-go="tank">
+          <span class="no" aria-label="추천 순서 2">2</span>
+          <svg viewBox="0 0 400 170" aria-hidden="true">
+            <rect width="400" height="170" fill="#2d3a45"/><rect y="140" width="400" height="30" fill="#56606a"/>
+            <rect x="30" y="108" width="340" height="10" rx="3" fill="#5d4a36"/>
+            <path d="M92 106 V62 q20 -8 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 V106 Z" fill="#3f86b8" opacity=".85"/>
+            <rect x="90" y="30" width="244" height="78" fill="none" stroke="#cfe6f5" stroke-width="3"/>
+            <rect x="92" y="12" width="34" height="22" rx="3" fill="#48555f"/><rect x="38" y="98" width="44" height="10" rx="2" fill="#e8eef2"/>
+            <path d="M92 22 C70 30 62 80 60 98" fill="none" stroke="#11161a" stroke-width="3"/><ellipse cx="220" cy="156" rx="40" ry="6" fill="#6fb7ff" opacity=".7"/>
+          </svg>
+          <div>
+            <span class="subj">지구시스템과학 · 고2~3</span>
+            <h3>수조 실험: 해파 만들기</h3>
+            <p>물과 전기가 한 실험대에 있습니다. 멀티탭 위치, 물 높이 70%, 마른 손, 바닥 물기를 다루고, 물을 넘치게 해 보며 차이를 봅니다.</p>
+            <span class="tag">물과 전기</span><span class="tag">미끄럼</span><span class="tag">무거운 수조</span><span class="tag">감전 대응</span><br>
+            <span class="go">실험 시작 →</span>
+          </div>
+        </button>
+        <button class="lab" data-go="discharge">
+          <span class="no" aria-label="추천 순서 3">3</span>
+          <svg viewBox="0 0 400 170" aria-hidden="true">
+            <defs><filter id="b1" x="-300%" y="-50%" width="700%" height="200%"><feGaussianBlur stdDeviation="14"/></filter></defs>
+            <rect x="182" y="20" width="36" height="130" rx="4" fill="#29333b"/>
+            <ellipse cx="200" cy="85" rx="26" ry="62" fill="#ff5a9e" filter="url(#b1)" opacity=".8"/>
+            <rect x="196" y="30" width="8" height="110" rx="4" fill="#ff5a9e"/><rect x="198.5" y="34" width="3" height="102" rx="1.5" fill="#fff"/>
+            <g transform="translate(250,58)"><rect width="120" height="52" fill="#000" stroke="#2c3a47"/><rect x="18" y="2" width="3" height="48" fill="#7d3cff"/><rect x="40" y="2" width="3" height="48" fill="#3c6bff"/><rect x="58" y="2" width="3" height="48" fill="#19d3e6"/><rect x="100" y="2" width="4" height="48" fill="#ff2a1a"/></g>
+            <g transform="translate(40,54)"><path d="M32 4 L60 54 L4 54 Z" fill="#ffb020" stroke="#1a1300" stroke-width="3" stroke-linejoin="round"/><path d="M35 20 L27 36 H33 L29 48 L40 31 H33 Z" fill="#1a1300"/></g>
+          </svg>
+          <div>
+            <span class="subj">통합과학1 · 고1</span>
+            <h3>기체 방전관과 스펙트럼</h3>
+            <p>기체를 고르고 전원을 켜면 기체마다 다른 빛이 납니다. 분광기를 대면 방출선이 보입니다. 수천 볼트를 다루는 순서를 단계별로 익힙니다.</p>
+            <span class="tag">고전압</span><span class="tag">유리 기구</span><span class="tag">자외선</span><span class="tag">암실</span><br>
+            <span class="go">실험 시작 →</span>
+          </div>
+        </button>
+        <button class="lab" data-go="laser">
+          <span class="no" aria-label="추천 순서 4">4</span>
+          <svg viewBox="0 0 400 170" aria-hidden="true">
+            <rect width="400" height="170" fill="#1b232b"/><rect y="130" width="400" height="40" fill="#4a3b2c"/>
+            <rect x="30" y="84" width="60" height="18" rx="5" fill="#20272d" stroke="#000"/><rect x="54" y="102" width="10" height="30" fill="#6b7a86"/>
+            <line x1="90" y1="93" x2="190" y2="93" stroke="#ff3b3b" stroke-width="3"/><rect x="188" y="60" width="7" height="72" fill="#0d1215" stroke="#48555f"/>
+            <path d="M195 93 L330 66 L330 120 Z" fill="#ff3b3b" opacity=".2"/><rect x="330" y="50" width="9" height="82" fill="#d7dde1"/>
+            <g fill="#ff3b3b"><rect x="328" y="70" width="6" height="5"/><rect x="328" y="80" width="6" height="5"/><rect x="328" y="90" width="6" height="6"/><rect x="328" y="101" width="6" height="5"/><rect x="328" y="111" width="6" height="5"/></g>
+          </svg>
+          <div>
+            <span class="subj">물리학 · 고2~3</span>
+            <h3>레이저 간섭: 이중 슬릿</h3>
+            <p>보안경, 반사물 치우기, 광선 높이, 빔 스토퍼를 갖추어야 켤 수 있습니다. 파장과 슬릿 간격을 바꾸며 무늬 간격도 봅니다.</p>
+            <span class="tag">레이저</span><span class="tag">반사광</span><span class="tag">보안경</span><span class="tag">눈높이</span><br>
+            <span class="go">실험 시작 →</span>
+          </div>
+        </button>
+        <button class="lab" data-go="telescope">
+          <span class="no" aria-label="추천 순서 5">5</span>
+          <svg viewBox="0 0 400 170" aria-hidden="true">
+            <circle cx="330" cy="40" r="18" fill="#ffd66b"/>
+            <g fill="#cfd8de"><circle cx="60" cy="30" r="1.5"/><circle cx="110" cy="56" r="1.2"/><circle cx="30" cy="80" r="1.2"/><circle cx="150" cy="24" r="1.5"/><circle cx="240" cy="70" r="1.2"/></g>
+            <g stroke="#93a3b0" stroke-width="5" stroke-linecap="round"><line x1="200" y1="100" x2="160" y2="165"/><line x1="200" y1="100" x2="240" y2="165"/><line x1="200" y1="100" x2="200" y2="165"/></g>
+            <rect x="188" y="84" width="24" height="22" rx="3" fill="#48555f"/>
+            <g transform="rotate(-32 200 84)"><rect x="120" y="70" width="170" height="28" rx="6" fill="#e8eef2"/><rect x="286" y="66" width="18" height="36" rx="3" fill="#ffb020"/><rect x="104" y="78" width="18" height="12" fill="#48555f"/><rect x="150" y="56" width="50" height="9" rx="3" fill="#93a3b0"/></g>
+            <line x1="200" y1="96" x2="150" y2="128" stroke="#93a3b0" stroke-width="4"/><circle cx="148" cy="130" r="11" fill="#6b7a86"/>
+          </svg>
+          <div>
+            <span class="subj">행성우주과학 · 고2~3</span>
+            <h3>천체 망원경 조립과 태양 관측</h3>
+            <p>망원경의 구조를 살펴보고 조립과 분해 순서를 맞힙니다. 균형추와 태양 필터, 야간 관측에서 일어나는 사고를 미리 겪어 봅니다.</p>
+            <span class="tag">무거운 장비</span><span class="tag">태양 빛</span><span class="tag">야간 이동</span><span class="tag">레이저</span><br>
+            <span class="go">실험 시작 →</span>
+          </div>
+        </button>
+        <button class="lab" data-go="cart">
+          <span class="no" aria-label="추천 순서 6">6</span>
+          <svg viewBox="0 0 400 170" aria-hidden="true">
+            <rect width="400" height="170" fill="#28323c"/><rect y="140" width="400" height="30" fill="#56606a"/>
+            <rect x="20" y="108" width="360" height="10" rx="3" fill="#5d4a36"/><rect x="60" y="100" width="280" height="8" fill="#9aa7b1"/>
+            <rect x="40" y="78" width="20" height="30" rx="4" fill="#f0c94a"/><rect x="340" y="78" width="20" height="30" rx="4" fill="#f0c94a"/>
+            <rect x="110" y="76" width="44" height="18" rx="3" fill="#d9603d"/><circle cx="120" cy="97" r="5" fill="#11161a"/><circle cx="144" cy="97" r="5" fill="#11161a"/>
+            <rect x="220" y="76" width="44" height="18" rx="3" fill="#3d7bd9"/><circle cx="230" cy="97" r="5" fill="#11161a"/><circle cx="254" cy="97" r="5" fill="#11161a"/>
+            <path d="M162 84 h40 m-8 -6 l8 6 l-8 6" stroke="#ffd27a" stroke-width="3" fill="none"/>
+          </svg>
+          <div>
+            <span class="subj">물리학 · 고2~3</span>
+            <h3>역학수레 충돌: 운동량 보존</h3>
+            <p>완충 상자, 전선 고정, 추와 수레 보관을 갖춘 뒤 수레를 밉니다. 질량과 속력, 충돌 종류를 바꾸며 운동량이 보존되는지 봅니다.</p>
+            <span class="tag">떨어지는 추</span><span class="tag">수레 이탈</span><span class="tag">손가락 끼임</span><span class="tag">전선 걸림</span><br>
+            <span class="go">실험 시작 →</span>
+          </div>
+        </button>
+        <button class="lab" data-go="micro">
+          <span class="no" aria-label="추천 순서 7">7</span>
+          <svg viewBox="0 0 400 170" aria-hidden="true">
+            <rect width="400" height="170" fill="#252d38"/><rect y="140" width="400" height="30" fill="#4a3b2c"/>
+            <circle cx="100" cy="76" r="50" fill="#000" stroke="#6b7a86" stroke-width="4"/>
+            <path d="M100 76 L60 46 L110 28 Z" fill="#e0a030"/><path d="M100 76 L110 28 L148 60 Z" fill="#3a7fd0"/><path d="M100 76 L148 60 L136 112 Z" fill="#b84fc0"/><path d="M100 76 L136 112 L76 120 Z" fill="#d95030"/><path d="M100 76 L76 120 L52 84 L60 46 Z" fill="#2a2a2a"/>
+            <rect x="230" y="128" width="100" height="12" rx="3" fill="#20272d"/><path d="M316 128 V60 Q316 34 290 34 H282 V50 H290 Q300 50 300 60 V128 Z" fill="#39434d"/>
+            <rect x="262" y="30" width="20" height="62" fill="#48555f"/><rect x="266" y="14" width="12" height="18" fill="#20272d"/><rect x="240" y="104" width="66" height="6" fill="#11161a" stroke="#6b7a86"/><rect x="256" y="101" width="34" height="3" fill="#bfe3f5"/>
+          </svg>
+          <div>
+            <span class="subj">지구시스템과학 · 고2~3</span>
+            <h3>편광현미경: 암석 박편 관찰</h3>
+            <p>옆에서 보며 재물대를 올리고, 접안렌즈를 보며 내리면서 초점을 맞춥니다. 순서를 바꾸면 박편이 깨집니다. 재물대를 돌려 광물의 밝기 변화도 봅니다.</p>
+            <span class="tag">박편 파손</span><span class="tag">유리 파편</span><span class="tag">눈의 피로</span><span class="tag">무거운 현미경</span><br>
+            <span class="go">실험 시작 →</span>
+          </div>
+        </button>
+        <button class="lab" data-go="fieldtrip">
+          <span class="no" aria-label="추천 순서 8">8</span>
+          <svg viewBox="0 0 400 170" aria-hidden="true">
+            <rect width="400" height="120" fill="#8fc0e6"/><circle cx="350" cy="34" r="16" fill="#ffe08a"/>
+            <rect y="96" width="400" height="30" fill="#3b78a6"/><rect y="120" width="400" height="50" fill="#7d7468"/>
+            <path d="M0 10 L110 4 L160 30 L170 80 L186 124 L0 124 Z" fill="#a08a6c" stroke="#6e5c45" stroke-width="2"/>
+            <g stroke="#7d6a50" stroke-width="2.5" fill="none"><path d="M0 40 L162 50"/><path d="M0 72 L168 82"/><path d="M0 102 L176 108"/></g>
+            <path d="M196 96 L214 124 H178 Z" fill="#ffb020" stroke="#1a1300" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M170 128 Q230 130 222 170" fill="none" stroke="#ffd21f" stroke-width="4" stroke-dasharray="10 6"/>
+            <rect x="300" y="116" width="100" height="54" fill="#3f86b8"/>
+          </svg>
+          <div>
+            <span class="subj">지구과학 · 고2~3</span>
+            <h3>지질 답사: 해안 지질 명소</h3>
+            <p>사전 답사부터 철수까지 인솔 교사가 되어 진행합니다. 물때, 낙석 구간, 지질망치, 인원 점검을 다루고, 그림에서 위험한 곳을 찾아봅니다.</p>
+            <span class="tag">낙석</span><span class="tag">물때</span><span class="tag">지질망치</span><span class="tag">인원 점검</span><br>
+            <span class="go">답사 시작 →</span>
+          </div>
+        </button>
+      </div>
+    </section>
+    <section class="view" id="v-order" hidden>
+      <h2>이 순서로 하면 잘 남습니다</h2>
+      <p class="sub">교실에서 늘 만나는 위험에서 시작해 교실 밖으로 나갑니다. 단추를 누르면 그 실험이 열립니다.</p>
+      <div class="grp4">
+          <div class="ocol"><h3>1. 전기부터</h3><p class="why">낮은 전압, 물, 고전압 순서입니다. 수칙이 차례로 쌓입니다.</p><button type="button" data-go="circuit">① 전기 회로</button><button type="button" data-go="tank">② 수조 실험</button><button type="button" data-go="discharge">③ 기체 방전관</button></div>
+          <div class="ocol"><h3>2. 빛과 눈</h3><p class="why">눈은 다치면 돌이킬 수 없습니다. 레이저와 태양 빛을 이어서 봅니다.</p><button type="button" data-go="laser">④ 레이저 간섭</button><button type="button" data-go="telescope">⑤ 천체 망원경</button></div>
+          <div class="ocol"><h3>3. 기구와 몸</h3><p class="why">떨어지고, 끼이고, 깨지는 사고를 봅니다.</p><button type="button" data-go="cart">⑥ 역학수레 충돌</button><button type="button" data-go="micro">⑦ 편광현미경</button></div>
+          <div class="ocol"><h3>4. 교실 밖</h3><p class="why">앞에서 익힌 것을 모아 인솔 계획을 세웁니다.</p><button type="button" data-go="fieldtrip">⑧ 지질 답사</button></div>
+        </div>
+        <p class="tip">시간이 없으면 ①, ④, ⑧ 세 가지만 합니다. 전기, 빛, 교실 밖을 하나씩 겪습니다.</p>
+    </section>
+    <section class="view" id="v-how" hidden>
+      <h2>한 실험을 이렇게 합니다</h2>
+      <p class="sub">따라 하기에서 스스로 판단하기로 갑니다. 각 실험의 탭 번호가 이 순서입니다.</p>
+      <div class="ord">
+          <div class="ocol"><h3>한 실험 안에서는</h3>
+            <ol>
+              <li><b>안전 실험 게임</b>을 끝까지 합니다. 실험 전, 중, 후의 순서가 남습니다.</li>
+              <li>이번에는 <b>일부러 틀린 것</b>을 고릅니다. 사고 장면과 까닭을 읽습니다.</li>
+              <li><b>개구쟁이 등장!</b>을 눌러 학생의 돌발 행동에 대처합니다.</li>
+              <li><b>자유 실험</b>에서 값을 바꾸며 어디서부터 위험한지 봅니다.</li>
+              <li><b>대처 퀴즈</b>로 마무리합니다. 틀린 문제는 해설을 읽습니다.</li>
+            </ol>
+          </div>
+          <div class="ocol"><h3>수업에서는</h3>
+            <ol>
+              <li>실험 전 시간에 교사가 화면을 띄우고, 단계마다 학생에게 무엇을 고를지 묻습니다.</li>
+        <li>일부러 한 가지를 빠뜨려 사고 장면을 보여 주고, 왜 그런 일이 생기는지 이야기합니다.</li>
+        <li>개구쟁이 버튼을 눌러 나오는 상황으로 모둠 퀴즈를 합니다.</li>
+        <li>실제 실험이 끝난 뒤 대처 퀴즈로 마무리합니다.</li>
+            </ol>
+          </div>
+        </div>
+    </section>
+    <section class="view" id="v-curr" hidden>
+      <h2>어느 과목, 어느 수업에서 쓰나</h2>
+      <p class="sub">카드를 누르면 그 실험이 열립니다.</p>
+      <div class="curr">
+          <button type="button" class="cc" data-go="circuit"><h3>① 전기 회로</h3><span class="subj">물리학 · 고2~3</span><p><b class="lv">고</b><code>[12물리02-02]</code>저항의 직렬연결과 병렬연결에서 전류와 전압 측정하여 비교하기</p><p><b class="lv">중</b>전기와 자기 <code>[9과14-02] [9과14-03]</code>저항, 전류, 전압 사이의 관계 탐구하기</p><p class="when">쓰는 때: 저항 연결 실험을 하기 전 시간. 전류계와 전압계를 처음 연결하는 수업.</p></button>
+          <button type="button" class="cc" data-go="tank"><h3>② 수조 실험</h3><span class="subj">지구시스템과학 · 고2~3</span><p><b class="lv">고</b><code>[12지시02-02]</code>해파 발생 및 전파 실험하기</p><p class="when">쓰는 때: 수조로 해파를 만드는 실험 전. 물과 전기를 한 실험대에서 쓰는 모든 수업.</p></button>
+          <button type="button" class="cc" data-go="discharge"><h3>③ 기체 방전관</h3><span class="subj">통합과학1 · 고1</span><p><b class="lv">고</b><code>[10통과1-02-01]</code>분광기를 활용하여 다양한 물질이 방출하는 스펙트럼을 관찰 비교하기</p><p><b class="lv">고</b><code>[12전자03-05]</code>스펙트럼 관찰을 통해 에너지 준위 확인하기 (전자기와 양자 · 고2~3)</p><p class="when">쓰는 때: 스펙트럼 관찰 수업 전. 암실에서 방전관을 켜는 시연 전.</p></button>
+          <button type="button" class="cc" data-go="laser"><h3>④ 레이저 간섭</h3><span class="subj">물리학 · 고2~3</span><p><b class="lv">고</b><code>[12물리03-01]</code>이중 슬릿에 의한 빛의 간섭 관찰하기</p><p class="when">쓰는 때: 이중 슬릿 실험 전. 레이저 포인터를 쓰는 모든 수업.</p></button>
+          <button type="button" class="cc" data-go="telescope"><h3>⑤ 천체 망원경</h3><span class="subj">행성우주과학 · 고2~3</span><p><b class="lv">고</b><code>[12행우01-03]</code>천체 망원경을 이용하여 행성 관측하기</p><p><b class="lv">고</b><code>[12행우02-01]</code>망원경으로 태양 광구를 관측하고 흑점 이동 자료로 태양의 자전주기 구하기</p><p><b class="lv">중</b>태양계 <code>[9과07-02] [9과07-04]</code>망원경을 이용하여 달, 행성 관측하기. 태양 흑점은 필터를 써서 관찰하도록 지도</p><p class="when">쓰는 때: 야간 관측과 태양 관측 전. 천문 동아리 활동 전.</p></button>
+          <button type="button" class="cc" data-go="cart"><h3>⑥ 역학수레 충돌</h3><span class="subj">물리학 · 고2~3</span><p><b class="lv">고</b><code>[12물리01-03]</code>일차원 충돌 상황에서 운동량 보존 확인하기</p><p class="when">쓰는 때: 충돌 실험 전. 수레와 추를 쓰는 역학 실험.</p></button>
+          <button type="button" class="cc" data-go="micro"><h3>⑦ 편광현미경</h3><span class="subj">지구시스템과학 · 고2~3</span><p><b class="lv">고</b><code>[12지시01-04]</code>편광현미경으로 화산암과 심성암의 조직 비교 관찰하기</p><p class="when">쓰는 때: 암석 박편 관찰 전. 현미경을 처음 다루는 수업.</p></button>
+          <button type="button" class="cc" data-go="fieldtrip"><h3>⑧ 지질 답사</h3><span class="subj">지구과학 · 고2~3</span><p><b class="lv">고</b><code>[12지구02-05]</code>한반도 지질 명소(국가지질공원)에서 관찰 가능한 암석과 지질 구조 탐구하기</p><p class="when">쓰는 때: 야외 지질 답사와 현장 체험 학습을 계획할 때.</p></button>
+        </div>
+        <div class="pgr" id="currPg" hidden><button type="button">← 앞</button><span></span><button type="button">다음 →</button></div>
+        <div class="notes"><p class="src">모두 2022 개정 교육과정(교육부 고시 제2022-33호 [별책 9] 과학과 교육과정) 기준입니다. 고등학교 줄은 중앙교육연수원 원격연수 「고등학교 과학실험 안전교육」 자료에서 옮기고 교육과정 원문의 탐구 활동과 맞춰 보았습니다. 중학교 줄은 교육과정 원문의 탐구 활동에 같은 실험이 적혀 있는 전기 회로와 천체 망원경에만 넣었습니다. 나머지 실험은 중학교에 그대로 나오지 않아 넣지 않았습니다. 선택 과목을 여는 학년은 학교마다 다릅니다.</p><p class="src">화면 속 실험은 실제 실험을 대신하지 않습니다. 실제 장치는 제조사 설명서와 학교 안전 규정을 따릅니다. 참고 자료: 교육부·한국과학창의재단 「과학실험안전 매뉴얼」(중학교·고등학교), 중앙교육연수원 원격연수 「고등학교 과학실험 안전교육」. 실험 전·중·후 세 단계 구성은 이 원격연수의 안전 지도 계획을 따랐습니다.</p></div>
+    </section>
+    <section class="view" id="v-check" hidden>
+      <h2>어느 실험이든, 세 번 점검합니다</h2>
+      <div class="cols">
+        <div class="phase"><h3>실험 전</h3><ul><li>주의할 점을 실험별로 구체적으로 알려 줍니다.</li><li>기구와 전선, 필터의 상태를 교사가 먼저 확인합니다.</li><li>관찰 구역과 대기 구역을 바닥에 표시합니다.</li></ul></div>
+        <div class="phase"><h3>실험 중</h3><ul><li>교사는 한자리에 머물지 않고 실험실 전체를 봅니다.</li><li>학생의 눈과 손의 위치, 이동하는 길을 살핍니다.</li><li>켜고 끄는 일은 소리 내어 알립니다.</li></ul></div>
+        <div class="phase"><h3>실험 후</h3><ul><li>전원을 끊고, 식힌 다음 정리합니다.</li><li>학생이 모두 나갈 때까지 자리를 지킵니다.</li><li>아차 했던 순간을 기록해 다음 수업에 반영합니다.</li></ul></div>
+      </div>
+    </section>
+  </div>
+</div>
+<div id="share" role="dialog" aria-modal="true" aria-label="공유" hidden>
+  <div class="sharebox">
+    <button type="button" id="shareX" aria-label="닫기">닫기</button>
+    <div class="qrbox">
+          <svg class="qr" viewBox="-2 -2 37 37" role="img" aria-label="이 웹페이지로 들어오는 QR 코드" shape-rendering="crispEdges"><rect x="-2" y="-2" width="37" height="37" fill="#fff"/><path d="M2 2h7v1h-7zM10 2h2v1h-2zM18 2h1v1h-1zM21 2h2v1h-2zM24 2h7v1h-7zM2 3h1v1h-1zM8 3h1v1h-1zM10 3h1v1h-1zM14 3h1v1h-1zM16 3h1v1h-1zM19 3h2v1h-2zM22 3h1v1h-1zM24 3h1v1h-1zM30 3h1v1h-1zM2 4h1v1h-1zM4 4h3v1h-3zM8 4h1v1h-1zM13 4h1v1h-1zM15 4h2v1h-2zM20 4h2v1h-2zM24 4h1v1h-1zM26 4h3v1h-3zM30 4h1v1h-1zM2 5h1v1h-1zM4 5h3v1h-3zM8 5h1v1h-1zM10 5h3v1h-3zM14 5h3v1h-3zM19 5h1v1h-1zM21 5h1v1h-1zM24 5h1v1h-1zM26 5h3v1h-3zM30 5h1v1h-1zM2 6h1v1h-1zM4 6h3v1h-3zM8 6h1v1h-1zM11 6h1v1h-1zM13 6h1v1h-1zM16 6h4v1h-4zM21 6h1v1h-1zM24 6h1v1h-1zM26 6h3v1h-3zM30 6h1v1h-1zM2 7h1v1h-1zM8 7h1v1h-1zM13 7h2v1h-2zM19 7h1v1h-1zM21 7h1v1h-1zM24 7h1v1h-1zM30 7h1v1h-1zM2 8h7v1h-7zM10 8h1v1h-1zM12 8h1v1h-1zM14 8h1v1h-1zM16 8h1v1h-1zM18 8h1v1h-1zM20 8h1v1h-1zM22 8h1v1h-1zM24 8h7v1h-7zM10 9h1v1h-1zM16 9h1v1h-1zM18 9h2v1h-2zM2 10h1v1h-1zM4 10h2v1h-2zM7 10h3v1h-3zM13 10h2v1h-2zM17 10h3v1h-3zM21 10h2v1h-2zM24 10h1v1h-1zM27 10h1v1h-1zM29 10h2v1h-2zM2 11h1v1h-1zM5 11h3v1h-3zM9 11h3v1h-3zM13 11h1v1h-1zM15 11h1v1h-1zM19 11h8v1h-8zM30 11h1v1h-1zM2 12h1v1h-1zM4 12h3v1h-3zM8 12h1v1h-1zM10 12h2v1h-2zM13 12h3v1h-3zM18 12h1v1h-1zM20 12h1v1h-1zM23 12h1v1h-1zM26 12h1v1h-1zM28 12h2v1h-2zM5 13h1v1h-1zM9 13h1v1h-1zM11 13h3v1h-3zM15 13h2v1h-2zM18 13h1v1h-1zM21 13h1v1h-1zM23 13h3v1h-3zM30 13h1v1h-1zM2 14h1v1h-1zM5 14h1v1h-1zM7 14h2v1h-2zM10 14h1v1h-1zM14 14h1v1h-1zM18 14h2v1h-2zM21 14h1v1h-1zM27 14h2v1h-2zM4 15h2v1h-2zM7 15h1v1h-1zM9 15h2v1h-2zM12 15h1v1h-1zM15 15h4v1h-4zM21 15h1v1h-1zM24 15h1v1h-1zM28 15h3v1h-3zM3 16h3v1h-3zM7 16h2v1h-2zM10 16h3v1h-3zM16 16h1v1h-1zM18 16h1v1h-1zM21 16h2v1h-2zM24 16h1v1h-1zM26 16h1v1h-1zM28 16h3v1h-3zM2 17h2v1h-2zM9 17h4v1h-4zM15 17h1v1h-1zM17 17h2v1h-2zM21 17h2v1h-2zM25 17h1v1h-1zM29 17h1v1h-1zM4 18h5v1h-5zM10 18h2v1h-2zM13 18h2v1h-2zM18 18h1v1h-1zM20 18h1v1h-1zM22 18h2v1h-2zM25 18h3v1h-3zM29 18h1v1h-1zM3 19h3v1h-3zM11 19h3v1h-3zM15 19h1v1h-1zM17 19h1v1h-1zM19 19h1v1h-1zM22 19h2v1h-2zM25 19h1v1h-1zM27 19h3v1h-3zM2 20h1v1h-1zM4 20h2v1h-2zM7 20h3v1h-3zM12 20h3v1h-3zM17 20h3v1h-3zM23 20h1v1h-1zM25 20h1v1h-1zM28 20h1v1h-1zM4 21h1v1h-1zM6 21h1v1h-1zM10 21h1v1h-1zM12 21h2v1h-2zM18 21h4v1h-4zM24 21h1v1h-1zM26 21h1v1h-1zM28 21h1v1h-1zM2 22h2v1h-2zM6 22h1v1h-1zM8 22h4v1h-4zM14 22h2v1h-2zM18 22h2v1h-2zM22 22h7v1h-7zM10 23h1v1h-1zM13 23h1v1h-1zM15 23h2v1h-2zM18 23h3v1h-3zM22 23h1v1h-1zM26 23h5v1h-5zM2 24h7v1h-7zM10 24h2v1h-2zM15 24h1v1h-1zM20 24h3v1h-3zM24 24h1v1h-1zM26 24h2v1h-2zM29 24h1v1h-1zM2 25h1v1h-1zM8 25h1v1h-1zM10 25h3v1h-3zM17 25h1v1h-1zM20 25h3v1h-3zM26 25h2v1h-2zM29 25h1v1h-1zM2 26h1v1h-1zM4 26h3v1h-3zM8 26h1v1h-1zM11 26h1v1h-1zM13 26h1v1h-1zM16 26h2v1h-2zM19 26h1v1h-1zM22 26h5v1h-5zM28 26h1v1h-1zM2 27h1v1h-1zM4 27h3v1h-3zM8 27h1v1h-1zM10 27h1v1h-1zM12 27h1v1h-1zM14 27h7v1h-7zM22 27h2v1h-2zM25 27h3v1h-3zM30 27h1v1h-1zM2 28h1v1h-1zM4 28h3v1h-3zM8 28h1v1h-1zM10 28h3v1h-3zM14 28h3v1h-3zM19 28h1v1h-1zM21 28h3v1h-3zM25 28h1v1h-1zM28 28h1v1h-1zM30 28h1v1h-1zM2 29h1v1h-1zM8 29h1v1h-1zM13 29h1v1h-1zM15 29h1v1h-1zM17 29h1v1h-1zM22 29h1v1h-1zM25 29h3v1h-3zM29 29h1v1h-1zM2 30h7v1h-7zM10 30h2v1h-2zM14 30h1v1h-1zM16 30h1v1h-1zM20 30h3v1h-3zM26 30h1v1h-1zM29 30h1v1h-1z" fill="#000"/></svg>
+          <div class="qrtx">
+            <h2>이 실험실 공유하기</h2>
+            <p style="margin:0">휴대폰 카메라로 QR을 찍으면 같은 실험실이 열립니다. 로그인은 필요 없습니다.</p>
+            <input id="qrUrl" type="text" readonly value="https://mongearth.github.io/safety-lab/" aria-label="웹페이지 주소">
+            <div class="row"><button type="button" id="qrCopy">주소 복사</button><button type="button" class="ghost" id="qrShare" hidden>다른 앱으로 보내기</button></div>
+            <p id="qrMsg" role="status"></p>
+          </div>
+        </div>
+  </div>
+</div>
+
+<div id="frameWrap" hidden><iframe id="frame" title="가상 실험"></iframe></div>
+
+<script>
+(function(){
+  var PAGES={discharge:"discharge.html",telescope:"telescope.html",circuit:"circuit.html",fieldtrip:"fieldtrip.html",laser:"laser.html",tank:"tank.html",cart:"cart.html",micro:"micro.html"};
+  var home=document.getElementById("home"),wrap=document.getElementById("frameWrap"),frame=document.getElementById("frame");
+  function show(){
+    var key=(location.hash||"").replace("#","");
+    if(!PAGES[key])key="";
+    home.hidden=!!key;wrap.hidden=!key;
+    if(key){if(frame.getAttribute("data-key")!==key){frame.src=PAGES[key];frame.setAttribute("data-key",key);}}
+    Array.prototype.forEach.call(document.querySelectorAll(".nav button"),function(b){
+      if((b.getAttribute("data-go")||"")===key)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");
+    });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("[data-go]"),function(b){
+    b.addEventListener("click",function(){var k=b.getAttribute("data-go");if(k)location.hash=k;else{try{history.replaceState(null,"",location.pathname+location.search);}catch(e){location.hash="";}show();}});
+  });
+  window.addEventListener("hashchange",show);
+  show();
+})();
+</script>
+<script>
+(function(){
+  var home=document.getElementById("home"),URLQ="https://mongearth.github.io/safety-lab/";
+  var tabs=home.querySelectorAll(".views button"),views=home.querySelectorAll(".view");
+  var mq=window.matchMedia("(orientation:landscape) and (max-height:560px)");
+  var cp=0,pg=document.getElementById("currPg"),ccs=home.querySelectorAll("#v-curr .cc"),csrc=home.querySelector("#v-curr .notes");
+  function pages(){var on=mq.matches,n=Math.ceil(ccs.length/4)+1;if(cp<0)cp=0;if(cp>n-1)cp=n-1;
+    Array.prototype.forEach.call(ccs,function(c,i){c.hidden=on&&Math.floor(i/4)!==cp;});
+    csrc.hidden=on&&cp!==n-1;pg.hidden=!on;pg.children[1].textContent=(cp+1)+" / "+n;
+    pg.firstChild.disabled=cp===0;pg.lastChild.disabled=cp===n-1;}
+  pg.firstChild.addEventListener("click",function(){cp--;fit();});pg.lastChild.addEventListener("click",function(){cp++;fit();});
+  function fit(){
+    pages();
+    var v=home.querySelector(".view:not([hidden])");
+    Array.prototype.forEach.call(views,function(x){x.style.zoom="";});
+    if(!v||home.hidden||!mq.matches)return;
+    function over(){return home.scrollHeight>home.clientHeight;}
+    var lo=.6,hi=1.3;v.style.zoom=hi;if(!over())return;v.style.zoom=lo;if(over())return;
+    for(var i=0;i<7;i++){var m=(lo+hi)/2;v.style.zoom=m;if(over())hi=m;else lo=m;}
+    v.style.zoom=Math.round(lo*985)/1000;
+  }
+  function pick(k){
+    Array.prototype.forEach.call(views,function(x){x.hidden=x.id!=="v-"+k;});
+    Array.prototype.forEach.call(tabs,function(b){b.setAttribute("aria-selected",b.getAttribute("data-view")===k?"true":"false");});
+    home.scrollTop=0;fit();
+  }
+  Array.prototype.forEach.call(tabs,function(b){b.addEventListener("click",function(){pick(b.getAttribute("data-view"));});});
+  var shr=document.getElementById("share"),nq=document.getElementById("nav-share"),sx=document.getElementById("shareX");
+  function share(on){shr.hidden=!on;if(on){say("");sx.focus();}else nq.focus();}
+  nq.addEventListener("click",function(){share(true);});sx.addEventListener("click",function(){share(false);});
+  shr.addEventListener("click",function(e){if(e.target===shr)share(false);});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!shr.hidden)share(false);});
+  var msg=document.getElementById("qrMsg"),inp=document.getElementById("qrUrl");
+  function say(t){msg.textContent=t;}
+  document.getElementById("qrCopy").addEventListener("click",function(){
+    function manual(){try{inp.focus();inp.select();}catch(e){}say("주소를 선택해 두었습니다. 길게 눌러 복사하세요.");}
+    try{navigator.clipboard.writeText(URLQ).then(function(){say("주소를 복사했습니다.");},manual);}catch(e){manual();}
+  });
+  var sh=document.getElementById("qrShare");
+  if(navigator.share){sh.hidden=false;sh.addEventListener("click",function(){try{navigator.share({title:document.title,url:URLQ}).catch(function(){});}catch(e){}});}
+  window.addEventListener("resize",function(){setTimeout(fit,60);});
+  window.addEventListener("hashchange",function(){setTimeout(fit,60);});
+  window.addEventListener("load",fit);
+  try{new MutationObserver(function(){setTimeout(fit,60);}).observe(home,{attributes:true,attributeFilter:["hidden"]});}catch(e){}
+  try{new MutationObserver(function(){setTimeout(fit,80);}).observe(document.documentElement,{attributes:true,attributeFilter:["class"]});}catch(e){}
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
+  window.homeFit=fit;window.homePick=pick;pick("labs");
+})();
+</script><!--m-html-->
+<div id="mRot" role="status"><span>휴대폰을 가로로 돌려 주세요. 화면이 돌아가지 않으면 휴대폰의 ‘자동 회전’을 켜 주세요.</span><button type="button" id="mRotX">닫기</button></div>
+<div id="mStart" hidden><div>
+<svg viewBox="0 0 96 72" aria-hidden="true"><rect x="8" y="6" width="30" height="56" rx="5" fill="none" stroke="#93a3b0" stroke-width="3" stroke-dasharray="5 4"/><rect x="34" y="34" width="56" height="30" rx="5" fill="none" stroke="#ffb020" stroke-width="3"/><path d="M44 10 q22 0 26 18 m-7 -6 l7 7 l6 -8" fill="none" stroke="#ffb020" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<h2>가로 화면으로 봅니다</h2>
+<p>실험 장면과 안내가 나란히 보이도록 가로 전체화면으로 엽니다.</p>
+<button type="button" id="mGo">가로 전체화면으로 시작</button>
+<button type="button" class="sub" id="mSkip">세로로 그냥 보기</button>
+</div></div>
+<!--/m-html-->
+<script id="m-js">
+function mFsEl(){return document.fullscreenElement||document.webkitFullscreenElement||null;}
+function mLock(){try{var o=screen.orientation;if(o&&o.lock){var p=o.lock("landscape");if(p&&p.catch)p.catch(function(){});}}catch(e){}}
+function mEnter(cb){var el=document.documentElement,rq=el.requestFullscreen||el.webkitRequestFullscreen,fired=false;
+  function fin(){if(fired)return;fired=true;var ok=!!mFsEl();if(ok)mLock();cb(ok);}
+  if(!rq){fired=true;cb(false);return;}
+  try{var p=rq.call(el);if(p&&p.then)p.then(function(){setTimeout(fin,50);},fin);setTimeout(fin,900);}catch(e){fin();}}
+function mExit(){try{var f=document.exitFullscreen||document.webkitExitFullscreen;if(f&&mFsEl())f.call(document);}catch(e){}}
+function mIsMobile(){try{return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(window.matchMedia("(pointer:coarse)").matches&&Math.min(screen.width,screen.height)<700);}catch(e){return false;}}
+
+(function(){
+  var H=document.documentElement,nav=document.querySelector(".nav"),frame=document.getElementById("frame"),fw=document.getElementById("frameWrap");
+  var pseudo=false;
+  if(mIsMobile())H.classList.add("m-mobile");
+  var b=document.createElement("button");b.type="button";b.className="m-fs";b.id="mFsBtn";b.textContent="전체화면";
+  var nr=nav.querySelector(".nav-r");if(nr)nr.appendChild(b);else nav.appendChild(b);
+  function isOn(){return !!mFsEl()||pseudo;}
+  function tell(){try{if(frame.contentWindow)frame.contentWindow.postMessage({labHost:1,fs:isOn()},"*");}catch(e){}}
+  function apply(){var on=isOn();H.classList.toggle("m-fs-on",on);H.classList.toggle("m-lab",!fw.hidden);b.textContent=on?"전체화면 끝":"전체화면";b.setAttribute("aria-pressed",on?"true":"false");if(!on)H.classList.remove("m-rot-x");tell();}
+  function setFs(on){
+    if(on){mEnter(function(ok){if(!ok)pseudo=true;apply();});}
+    else{pseudo=false;mExit();apply();}
+  }
+  b.addEventListener("click",function(){setFs(!isOn());});
+  function ch(){if(!mFsEl()&&!pseudo){}apply();}
+  document.addEventListener("fullscreenchange",ch);document.addEventListener("webkitfullscreenchange",ch);
+  window.addEventListener("message",function(e){var d=e.data;if(!d||!d.lab)return;
+    if(d.lab==="hello")tell();else if(d.lab==="fs")setFs(!isOn());else if(d.lab==="home"){var h=document.getElementById("nav-home");if(h)h.click();}});
+  frame.addEventListener("load",tell);
+  try{new MutationObserver(apply).observe(fw,{attributes:true,attributeFilter:["hidden"]});}catch(e){}
+  document.getElementById("mRotX").addEventListener("click",function(){H.classList.add("m-rot-x");});
+  var st=document.getElementById("mStart"),seen=false;try{seen=sessionStorage.getItem("mStartSeen")==="1";}catch(e){}
+  function done(){st.hidden=true;try{sessionStorage.setItem("mStartSeen","1");}catch(e){}}
+  if(mIsMobile()&&!seen&&window.matchMedia("(orientation:portrait)").matches)st.hidden=false;
+  document.getElementById("mGo").addEventListener("click",function(){done();setFs(true);});
+  document.getElementById("mSkip").addEventListener("click",done);
+  apply();
+})();
+</script>
+</body>
+</html>

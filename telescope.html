@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>천체 망원경 안전 시뮬레이션</title>
+<meta name="claude:search" content="독일식 적도의에 올린 굴절 망원경의 구조, 조립과 분해 순서, 태양 관측과 밤 관측 전 안전 점검을 게임처럼 익히는 한국어 수업용 시뮬레이션입니다. 순서를 틀리면 사고 장면이 나오고, 개구쟁이 학생의 돌발 행동에 대처하는 퀴즈가 들어 있습니다. 중등 과학 실험 안전 교육의 사전 시연 자료로 쓸 수 있습니다.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+:root{ color-scheme:dark; --bg:#0f1418; --panel:#182028; --panel-2:#1f2a34; --line:#2c3a47; --ink:#e8eef2; --muted:#93a3b0; --accent:#ffb020; --ok:#3ecf8e; --danger:#ff5d5d; --sky:#6fb7ff; --font-display:"Do Hyeon","Malgun Gothic",sans-serif; --font-body:"IBM Plex Sans KR","Malgun Gothic",sans-serif; /* layout: scene on the left, step/coach panel on the right; stacks on phones */ }
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+html{font-size:clamp(15px,.42vw + 12px,20px)}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);line-height:1.55;display:flex;flex-direction:column;overflow-x:hidden;word-break:keep-all;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer}
+button:disabled{cursor:default}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+h1,h2,h3,p,ul,ol{margin:0}
+ul,ol{padding:0;list-style:none}
+
+/* top bar */
+.top{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:.35rem 1.1rem;padding:.55rem 1rem .6rem;background:var(--panel);border-bottom:1px solid var(--line)}
+.top::after{content:"";position:absolute;left:0;right:0;bottom:-5px;height:4px;background:repeating-linear-gradient(135deg,var(--accent) 0 10px,transparent 10px 20px);opacity:.5;pointer-events:none}
+.top h1{font:400 1.25rem var(--font-display);letter-spacing:.01em}
+.top h1 b{font-weight:400;color:var(--accent)}
+.tabs{display:flex;flex-wrap:wrap;gap:.1rem .2rem;flex:1 1 auto}
+.tab{background:none;border:0;border-bottom:3px solid transparent;padding:.3rem .65rem;font:400 1.08rem var(--font-display);color:var(--muted)}
+.tab:hover{color:var(--ink)}
+.tab[aria-pressed="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+.score{font:400 1.05rem var(--font-display);color:var(--muted);white-space:nowrap}
+.score b{display:inline-block;min-width:2.2ch;font-weight:400;font-size:1.35rem;color:var(--accent);text-align:right}
+.score.pulse b{animation:pulse .45s}
+@keyframes pulse{40%{transform:scale(1.35)}}
+.linkbtn{background:none;border:0;padding:.2rem .1rem;color:var(--sky);text-decoration:underline;text-underline-offset:3px;font-size:.92rem}
+
+/* layout */
+.wrap{flex:1 0 auto;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:1.3rem;align-items:start;width:100%;max-width:1560px;margin:0 auto;padding:1.3rem 1rem 1rem}
+.scene{position:sticky;top:.8rem;background:var(--panel);border:1px solid var(--line)}
+.scene svg{display:block;width:100%;height:auto;max-height:76vh;background:var(--bg)}
+.cap{min-height:2.7em;padding:.5rem .8rem;border-top:1px solid var(--line);border-left:5px solid var(--line);font-weight:600}
+.cap.info{border-left-color:var(--accent)}
+.cap.ok{border-left-color:var(--ok);color:var(--ok)}
+.cap.danger{border-left-color:var(--danger);color:var(--danger)}
+.panel{min-width:0;padding-bottom:1rem}
+.panel h2{font:400 1.6rem var(--font-display);margin-bottom:.3rem}
+.panel h2::before{content:"";display:inline-block;width:.55em;height:.55em;margin-right:.45em;background:var(--accent);transform:rotate(45deg)}
+.lead{color:var(--muted);margin-bottom:.8rem}
+.foot{padding:.7rem 1rem 1rem;color:var(--muted);font-size:.78rem;border-top:1px solid var(--line)}
+
+/* controls */
+.chips{display:flex;flex-wrap:wrap;gap:.35rem}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:2px;padding:.28rem .6rem;font-size:.92rem}
+.chip:hover{border-color:var(--muted)}
+.chip[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:var(--panel-2)}
+.seg{display:flex;flex-wrap:wrap;margin:0 0 .7rem;border:1px solid var(--line);width:fit-content;max-width:100%}
+.seg button{background:var(--panel);border:0;padding:.4rem .85rem;font:400 1.05rem var(--font-display);color:var(--muted)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--bg)}
+.btn{background:var(--accent);color:var(--bg);border:2px solid var(--accent);border-radius:3px;padding:.45rem 1.1rem;font:400 1.2rem var(--font-display)}
+.btn:hover{filter:brightness(1.1)}
+.btn.kid{background:none;color:var(--accent);border-style:dashed}
+.btn.ghost{background:none;color:var(--ink);border-color:var(--line);font-size:1.05rem}
+.acts{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:.9rem}
+.choices{display:grid;gap:.45rem}
+.choice{display:grid;grid-template-columns:1.9rem 1fr;gap:.6rem;align-items:start;text-align:left;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--line);padding:.55rem .7rem}
+.choice:hover:not(:disabled){border-left-color:var(--accent);background:var(--panel-2)}
+.choice .num{font:400 1.15rem var(--font-display);color:var(--muted);text-align:center}
+.choice.done{color:var(--muted);border-left-color:var(--ok)}
+.choice.done .num{color:var(--ok)}
+.choice.right{border-color:var(--ok);border-left-color:var(--ok)}
+.choice.right .num{color:var(--ok)}
+.choice.wrong{border-color:var(--danger);border-left-color:var(--danger)}
+.choice.wrong .num{color:var(--danger)}
+.pips{display:flex;gap:.3rem;margin:.2rem 0 .7rem}
+.pips li{flex:1;max-width:3.2rem;height:.45rem;background:var(--line)}
+.pips li.on{background:var(--ok)}
+.chk li{display:grid;grid-template-columns:1.5rem 1fr;gap:.55rem;align-items:start;padding:.42rem 0;border-bottom:1px dashed var(--line)}
+.chk input{width:1.25rem;height:1.25rem;margin:.18rem 0 0;accent-color:var(--accent)}
+.chk label{cursor:pointer}
+.chk label.bad{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--danger)}
+.note{border:1px dashed var(--accent);padding:.55rem .75rem;margin-bottom:.8rem;font-size:.93rem}
+.note b{color:var(--accent);font-weight:600}
+.cardslot:focus{outline:none}
+.card{margin-top:.9rem;background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--accent);padding:.8rem 1rem}
+.card.ok{border-left-color:var(--ok)}
+.card.danger{border-left-color:var(--danger)}
+.card h3{font:400 1.25rem var(--font-display);margin-bottom:.25rem}
+.card.ok h3{color:var(--ok)}
+.card.danger h3{color:var(--danger)}
+.card.warn h3{color:var(--accent)}
+.card p+p{margin-top:.45rem}
+.card .choices,.card .btn{margin-top:.7rem}
+.card dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:.3rem .8rem}
+.card dt{color:var(--accent);font-weight:600;white-space:nowrap}
+.card dd{margin:0}
+.tip{color:var(--accent)}
+.sub{color:var(--muted);font-size:.92rem}
+.qtext{font-size:1.12rem;font-weight:600;margin-bottom:.8rem}
+.tag{display:inline-block;border:1px solid var(--accent);color:var(--accent);padding:0 .45rem;font-size:.85rem}
+.big{font:400 2.6rem var(--font-display);color:var(--accent);line-height:1.1}
+.review li{padding:.6rem 0;border-bottom:1px dashed var(--line)}
+.review .mk{font-weight:700;margin-right:.3rem}
+.review .mk.o{color:var(--ok)}.review .mk.x{color:var(--danger)}
+.optics{margin-top:1.3rem;border-top:1px solid var(--line);padding-top:.9rem}
+.optics h3{font:400 1.2rem var(--font-display);margin-bottom:.5rem}
+.optics svg{display:block;width:100%;max-width:34rem;height:auto;background:var(--panel);border:1px solid var(--line)}
+
+/* drawing */
+.c-tube{fill:var(--ink);stroke:var(--bg);stroke-width:1.5}
+.c-dark{fill:var(--panel-2);stroke:var(--muted);stroke-width:1.5}
+.c-metal{fill:var(--muted);stroke:var(--bg);stroke-width:1}
+.c-amber{fill:var(--accent);stroke:var(--bg);stroke-width:1}
+.c-wt{fill:var(--line);stroke:var(--ink);stroke-width:1.5}
+.leg{stroke:var(--muted);stroke-width:9;stroke-linecap:round}
+.leg2{stroke:var(--line);stroke-width:9;stroke-linecap:round}
+.tray{stroke:var(--muted);stroke-width:6;stroke-linecap:round;fill:none}
+.trayp{stroke:var(--line);stroke-width:4;fill:none}
+.glass{fill:var(--sky);opacity:.7}
+.filt{fill:var(--muted);stroke:var(--accent);stroke-width:2.5}
+.mirror{stroke:var(--sky);stroke-width:2}
+.rod{stroke:var(--muted);stroke-width:3}
+.projsun{fill:var(--accent);opacity:.8}
+.ground{fill:var(--panel)}
+.gline{stroke:var(--line);stroke-width:2}
+.skyday{fill:var(--panel-2);fill:color-mix(in srgb,var(--sky) 30%,var(--bg))}
+.sun{fill:var(--accent)}
+.sunglow{fill:var(--accent);opacity:.22}
+.moon{fill:var(--ink);opacity:.85}
+.star{fill:var(--ink)}
+.qline{fill:none;stroke:var(--line);stroke-width:1.5;stroke-dasharray:3 5}
+.qs{fill:var(--line);stroke:var(--muted);stroke-width:1}
+.qs.lit{fill:var(--accent);stroke:var(--accent);stroke-width:5;stroke-opacity:.3}
+.shadow{fill:var(--bg);opacity:.75}
+.tape{stroke:var(--accent);stroke-width:5;stroke-dasharray:9 5}
+.route{stroke:var(--sky);stroke-width:3;stroke-dasharray:7 6;fill:none}
+.routeh{fill:var(--sky)}
+.redglow{fill:var(--danger);opacity:.22}
+.redlamp{fill:var(--danger)}
+.glowtape{stroke:var(--ok);stroke-width:11}
+.beam{stroke:var(--ok);stroke-width:2.5}
+.lbl{fill:var(--muted);font:500 14px var(--font-body)}
+.vbase{fill:var(--bg)}
+.vring{fill:none;stroke:var(--muted);stroke-width:4}
+.vsun{fill:var(--accent)}
+.vspot{fill:var(--bg);opacity:.7}
+.vmoon{fill:var(--ink)}
+.vcr{fill:var(--muted);opacity:.6}
+.vwhite{fill:var(--ink)}
+.vred{fill:var(--danger);opacity:.75}
+.vsm{fill:var(--muted);opacity:.55}
+.bst{fill:var(--danger);stroke:var(--ink);stroke-width:2}
+.bt{fill:var(--ink);font:400 24px var(--font-display);paint-order:stroke;stroke:var(--bg);stroke-width:5}
+#flash{pointer-events:none}
+.fl-danger{fill:var(--danger)}.fl-ink{fill:var(--ink)}
+.k-skin{fill:var(--ink);fill:color-mix(in srgb,var(--accent) 32%,var(--ink))}
+.k-body{fill:var(--sky)}
+.k-arm{stroke:var(--sky);stroke-width:7;stroke-linecap:round}
+.k-leg{stroke:var(--muted);stroke-width:7;stroke-linecap:round}
+.k-shoe{fill:var(--ink)}
+.s-body{fill:var(--ok)}
+.s-arm{fill:none;stroke:var(--ok);stroke-width:7;stroke-linecap:round}
+.s-hair{fill:var(--bg);stroke:var(--muted);stroke-width:1}
+.s-x{fill:none;stroke:var(--danger);stroke-width:2.6;stroke-linecap:round}
+.s-say{font-size:13px;font-weight:700;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.s-say.bad{fill:var(--danger)}.s-say.good{fill:var(--ok)}
+.k-cap{fill:var(--accent)}
+.k-face{fill:var(--bg)}
+.k-grin{fill:none;stroke:var(--bg);stroke-width:2.2;stroke-linecap:round}
+.k-cheek{fill:var(--danger);opacity:.4}
+body[data-mode="parts"] #svg [data-part]{cursor:pointer}
+#svg [data-part].sel{filter:drop-shadow(0 0 5px var(--accent))}
+#svg [data-part].sel :not(text){stroke:var(--accent);stroke-width:2.5}
+.o-tube{fill:none;stroke:var(--muted);stroke-width:2}
+.o-ray{fill:none;stroke:var(--accent);stroke-width:1.6}
+.o-mir{fill:none;stroke:var(--sky);stroke-width:4;stroke-linecap:round}
+.o-foc{fill:var(--danger)}
+.o-t{fill:var(--ink);font:500 12px var(--font-body)}
+
+@media (max-width:860px){
+  .wrap{grid-template-columns:minmax(0,1fr);gap:.9rem;padding:.9rem .6rem .8rem}
+  .scene{position:static}
+  .scene svg{max-height:min(42vh,340px)}
+  .top{padding:.5rem .6rem .55rem}
+  .tab{padding:.25rem .45rem}
+}
+@media (max-width:860px) and (min-height:600px){
+  .scene{position:sticky;top:0;z-index:5}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+}
+</style><style id="m-css">
+.m-fs{border:1px solid var(--line);background:transparent;color:var(--ink);padding:5px 10px;border-radius:4px;font-size:14px;white-space:nowrap;flex:none}
+@media (max-width:1000px),(pointer:coarse){
+  .scene svg text[font-size="8.5"],.scene svg text[font-size="9"]{font-size:12px}
+  .scene svg text[font-size="10"],.scene svg text[font-size="11"]{font-size:15px}
+  .scene svg text[font-size="12"],.scene svg text[font-size="13"]{font-size:15px}
+  .scene svg text[font-size="14"],.scene svg text[font-size="15"]{font-size:16px}
+  .scene svg .lbl{font-size:17px}.scene svg .s-say{font-size:18px}.o-t{font-size:14px}
+  .scene svg #fxT{font-size:12px}
+  .hint,.toast,.meter{font-size:15px}.meter b{font-size:16px}footer,.foot{font-size:13px}
+}
+@media (pointer:coarse){
+  .chip,.tab,.btn,.opt,.m-fs{min-height:40px}
+  input[type=range]{min-height:34px}
+}
+.m-swipe,.m-specbtn,.m-optbtn{display:none}
+.top .m-fs{margin-left:auto}
+body{counter-reset:mt}.tab::before{counter-increment:mt;content:counter(mt) ". ";opacity:.75}
+@media (orientation:portrait) and (max-width:700px){
+  .scene,.m-scroll{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+  .scene.m-noscroll{overflow:hidden}
+  .scene svg{width:165%;max-width:none;max-height:none;height:auto}
+  .scene .flash{right:auto;width:165%}
+  .m-swipe{display:block;text-align:center;font-size:14px;color:var(--muted);margin:-6px 0 0}
+  .m-noscroll .m-swipe{margin:4px 0}
+  .bar,.top{gap:6px 10px;padding:8px 12px}.bar h1,.top h1{font-size:20px}
+  .wrap{padding:10px 12px;gap:10px}
+}
+@media (orientation:landscape) and (max-height:560px){
+  html,body{height:100%;overflow:hidden}
+  body{font-size:15px;line-height:1.45}
+  .bar,.top{flex-wrap:nowrap;gap:4px 8px;padding:4px 8px;overflow-x:auto;scrollbar-width:none}
+  .bar h1,.top h1{font-size:16px;white-space:nowrap;margin:0}
+  .bar h1 span{display:none}
+  .tabs{flex-wrap:nowrap;flex:none}
+  .tab{padding:4px 9px;font-size:14px;white-space:nowrap;min-height:34px}
+  .score{font-size:13px;white-space:nowrap;flex:none}.score b{font-size:16px}
+  .m-fs,.home,.linkbtn{min-height:34px;padding:3px 8px;font-size:13px;white-space:nowrap;flex:none}
+  .wrap{flex:1 1 0;min-height:0;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px;padding:6px 8px;align-items:stretch}
+  .stage>*,.side>*{flex:none}
+  .wrap>*{min-height:0;overflow-y:auto;overflow-x:hidden;gap:6px;-webkit-overflow-scrolling:touch;padding-bottom:6px}
+  .scene svg{width:auto;max-width:100%;max-height:calc(100vh - 92px);margin:0 auto}
+  .card,.spec{padding:8px 10px}
+  .spec h2,.card h2{font-size:17px}
+  .dialog{padding:12px 14px;max-height:96%}.dialog h2{font-size:20px}
+  footer{display:none}
+  .scene svg text[font-size="8.5"],.scene svg text[font-size="9"]{font-size:13px}
+  .scene svg text[font-size="10"],.scene svg text[font-size="11"],.scene svg text[font-size="12"],.scene svg text[font-size="13"]{font-size:16.5px}
+  .scene svg text[font-size="14"],.scene svg text[font-size="15"]{font-size:17px}
+  .scene svg .lbl{font-size:18px}.scene svg .s-say{font-size:19px}
+  .side .card>p.hint,.side .steps,.spec .hint,.side #stepD{display:none}
+  .wrap{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)}
+  .side .step-no{display:inline;margin-right:8px;font-size:13px}.side #stepT,.side #stepTitle{display:inline;font-size:18px}
+  .side #acts,.side #checks{margin-top:6px}
+  .side .btn{padding:6px 12px;min-height:36px}
+  .card,.spec{padding:6px 10px}
+  .card p{margin:0 0 6px}.card h2,.spec h2{margin:0 0 4px}
+  .opts{gap:4px}.opt{padding:5px 10px;line-height:1.3}
+  .toast{min-height:0;padding:5px 10px;font-size:16px;line-height:1.35}
+  .meters{gap:4px;grid-template-columns:repeat(5,minmax(0,1fr))}.meter{padding:3px 6px;font-size:13px;line-height:1.25}.meter b{font-size:14px}.meter .track{display:none}
+  .m-specbtn{display:block;border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:4px;font-size:14px;font-weight:600;padding:3px 6px;line-height:1.25}
+  .stage:not(.m-spec-on) .spec{display:none}.stage.m-spec-on .scene{display:none}
+  .spec{padding:6px 10px}.spec canvas{width:100%}
+  .side #gamePanel:not([hidden])~#gasCard,.side #stepText,.side #freePanel>p:first-of-type{display:none}
+  .checks li{padding:0}.checks{gap:4px;margin:4px 0}.checks label{padding:5px 10px}
+  .side .toast{font-size:15px;padding:4px 10px}
+  #panel .seg{display:inline-flex;margin:0 8px 6px 0;vertical-align:top}
+  #panel>h2.m-hide{display:none}
+  #panel .chk li{padding-top:2px;padding-bottom:2px}#panel .m-optbtn{vertical-align:middle;margin:0 0 4px}
+  .side #quizPanel>p.hint{display:none}
+  .stage>#gtoast{order:0}.spec>#gasCard{margin-top:6px;border:0;padding:0;background:none}
+  .bar,.top{padding:2px 8px}
+  .m-panel .wrap{grid-template-columns:minmax(0,.66fr) minmax(0,1.34fr)}
+  #panel .lead{display:none}#panel h2{font-size:19px;margin:0 0 4px}
+  #panel .chips{gap:4px}#panel .chk li{padding-top:4px;padding-bottom:4px}
+  .m-optbtn{display:inline-block;border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:4px;font-size:14px;font-weight:600;padding:4px 10px;margin:0 0 6px;min-height:34px}
+  #panel:not(.m-opt-on) .optics{display:none}#panel.m-opt-on .chips,#panel.m-opt-on .chips+div{display:none}
+  .dialog{max-width:780px}
+  .m-quiz .stage{display:none}.m-quiz .wrap{grid-template-columns:minmax(0,1fr)}
+  .m-quiz .q .opts{display:grid;grid-template-columns:1fr 1fr}
+  .m-land .q{display:none;border:0;margin:0;padding:0}.m-land .q.m-cur{display:block}
+  .m-pager button{border:1px solid var(--line);background:var(--panel-2,transparent);color:var(--ink);padding:6px 14px;border-radius:4px;min-height:38px;font-size:15px}
+  .m-pager button:disabled{opacity:.4}.m-pager span{font-weight:600}
+}
+.m-pager{display:none;align-items:center;gap:10px;margin-top:8px}
+@media (orientation:landscape) and (max-height:560px){.m-pager{display:flex}}
+</style>
+</head>
+<body data-mode="parts">
+<header class="top">
+  <h1><b>천체 망원경</b> 안전 시뮬레이션</h1>
+  <nav class="tabs" aria-label="모드 고르기">
+    <button type="button" class="tab" id="tab-parts" data-mode="parts" aria-pressed="true">구조 살펴보기</button>
+    <button type="button" class="tab" id="tab-asm" data-mode="asm" aria-pressed="false">조립과 분해</button>
+    <button type="button" class="tab" id="tab-obs" data-mode="obs" aria-pressed="false">관측 준비</button>
+    <button type="button" class="tab" id="tab-quiz" data-mode="quiz" aria-pressed="false">퀴즈</button>
+  </nav>
+  <div class="score" id="score" aria-live="polite">안전 점수 <b id="scoreN">0</b></div>
+  <button type="button" class="linkbtn" id="btnBack">← 모음으로</button>
+</header>
+
+<main class="wrap">
+  <section class="scene" aria-label="망원경 그림">
+    <svg id="svg" viewBox="0 0 640 480" role="img" aria-label="삼각대와 독일식 적도의에 올린 굴절 망원경 옆모습">
+      <defs>
+        <filter id="blur" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="5"/></filter>
+        <clipPath id="vclip"><circle cx="78" cy="80" r="54"/></clipPath>
+      </defs>
+      <g data-g="day"><rect class="skyday" width="640" height="450"/><circle class="sunglow" cx="566" cy="66" r="48"/><circle class="sun" cx="566" cy="66" r="26"/></g>
+      <g data-g="night" id="stars"></g>
+      <path data-g="moon" class="moon" d="M560 40a30 30 0 1 0 30 42a24 24 0 0 1-30-42z"/>
+      <g data-g="qstars">
+        <polyline class="qline" points="430,150 468,128 500,134 532,152 538,188 584,198 596,160 532,152"/>
+        <line class="qline" x1="596" y1="160" x2="604" y2="58"/>
+        <circle class="qs" id="qs0" cx="430" cy="150" r="5"/><circle class="qs" id="qs1" cx="468" cy="128" r="5"/>
+        <circle class="qs" id="qs2" cx="500" cy="134" r="5"/><circle class="qs" id="qs3" cx="532" cy="152" r="5"/>
+        <circle class="qs" id="qs4" cx="538" cy="188" r="5"/><circle class="qs" id="qs5" cx="584" cy="198" r="5"/>
+        <circle class="qs" id="qs6" cx="596" cy="160" r="5"/><circle class="qs" id="qs7" cx="604" cy="58" r="6"/>
+      </g>
+      <rect class="ground" y="450" width="640" height="30"/><line class="gline" x1="0" y1="450" x2="640" y2="450"/>
+      <ellipse data-g="shadow" class="shadow" cx="262" cy="463" rx="44" ry="7"/>
+      <g data-g="zone"><line class="tape" x1="472" y1="451" x2="458" y2="480"/><text class="lbl" x="150" y="472" text-anchor="middle">관찰 구역</text><text class="lbl" x="556" y="472" text-anchor="middle">대기 구역</text></g>
+      <g data-g="path"><path class="route" d="M636 466H482"/><path class="routeh" d="M470 466l14-7v14z"/></g>
+      <g data-g="red"><circle class="redglow" cx="166" cy="436" r="32"/><rect class="c-dark" x="118" y="438" width="34" height="11" rx="3"/><circle class="redlamp" cx="154" cy="443.5" r="5.5"/></g>
+      <g data-g="case"><path class="tray" d="M294 392v-12h52v12"/><rect class="c-dark" x="226" y="392" width="188" height="58" rx="6"/><text class="lbl" x="320" y="427" text-anchor="middle">보관 가방</text></g>
+
+      <g id="tele">
+        <g data-g="g1">
+          <g data-part="tripod">
+            <line class="leg2" x1="320" y1="304" x2="334" y2="450"/>
+            <line class="leg" x1="308" y1="304" x2="222" y2="450"/>
+            <line class="leg" x1="332" y1="304" x2="418" y2="450"/>
+            <rect class="c-dark" x="296" y="296" width="48" height="11" rx="2"/>
+            <circle class="c-amber" cx="279" cy="353" r="5"/><circle class="c-amber" cx="361" cy="353" r="5"/>
+          </g>
+          <g data-part="tray"><path class="trayp" d="M288 384l32-15l32 15"/><path class="tray" d="M263 384H377"/></g>
+        </g>
+        <g data-g="glow"><line class="glowtape" x1="243.5" y1="413.5" x2="237.5" y2="423.7"/><line class="glowtape" x1="396.5" y1="413.5" x2="402.5" y2="423.7"/><line class="glowtape" x1="330.5" y1="413.5" x2="331.5" y2="423.7"/></g>
+        <g data-g="g2" data-part="mount"><rect class="c-dark" x="306" y="268" width="28" height="28"/><circle class="c-amber" cx="340" cy="283" r="5"/></g>
+        <g id="rot" transform="translate(320 250) rotate(30)">
+          <g data-g="g3">
+            <g data-part="shaft"><rect class="c-metal" x="22" y="-3.5" width="130" height="7"/></g>
+            <g data-part="weight" id="wt"><rect class="c-wt" x="84" y="-27" width="32" height="54" rx="4"/><circle class="c-metal" cx="100" cy="-31" r="4"/></g>
+            <g data-part="screw" id="scr"><rect class="c-amber" x="150" y="-9" width="9" height="18" rx="2"/></g>
+          </g>
+          <g data-g="g2" data-part="mount"><rect class="c-dark" x="-48" y="-13" width="72" height="26" rx="4"/><circle class="c-dark" r="21"/><circle class="c-metal" r="5"/><circle class="c-amber" cx="-31" cy="-17" r="5"/></g>
+          <g data-g="g2" data-part="band"><rect class="c-metal" x="-58" y="-36" width="10" height="72" rx="2"/></g>
+          <g data-g="g4">
+            <g data-part="tube"><rect class="c-tube" x="-104" y="-150" width="44" height="260" rx="3"/></g>
+            <g data-part="band"><rect class="c-metal" x="-63" y="-44" width="6" height="88"/><rect class="c-dark" x="-107" y="-37" width="50" height="11" rx="2"/><rect class="c-dark" x="-107" y="26" width="50" height="11" rx="2"/><circle class="c-amber" cx="-53" cy="0" r="4.5"/></g>
+            <g data-part="objective"><rect class="c-dark" x="-109" y="-178" width="54" height="30" rx="2"/><ellipse class="glass" cx="-82" cy="-150" rx="19" ry="4.5"/></g>
+            <g data-part="focuser"><rect class="c-dark" x="-97" y="110" width="30" height="14" rx="2"/><rect class="c-metal" x="-91" y="124" width="18" height="12"/><rect class="c-metal" x="-67" y="114" width="7" height="6"/><circle class="c-dark" cx="-54" cy="117" r="7.5"/></g>
+          </g>
+          <g data-g="g5">
+            <g data-part="finder"><rect class="c-metal" x="-114" y="-8" width="10" height="16"/><rect class="c-tube" x="-127" y="-44" width="13" height="84" rx="2"/><rect class="c-dark" x="-125" y="40" width="9" height="10"/></g>
+            <g data-part="diagonal"><path class="c-dark" d="M-95 136h26v12l-12 12h-14z"/><line class="mirror" x1="-70" y1="149" x2="-82" y2="161"/></g>
+            <g data-part="eyepiece"><rect class="c-metal" x="-121" y="141" width="26" height="14"/><rect class="c-dark" x="-128" y="138" width="7" height="20" rx="2"/></g>
+          </g>
+          <g data-g="proj"><line class="rod" x1="-128" y1="148" x2="-174" y2="148"/><rect class="c-tube" x="-178" y="116" width="5" height="64"/><circle class="projsun" cx="-171" cy="148" r="8"/></g>
+          <g data-g="fcap" id="fcap" data-part="fcap"><rect class="c-amber" x="-129" y="-50" width="17" height="8" rx="2"/></g>
+          <g data-g="filter" id="filter" data-part="filter"><rect class="filt" x="-112" y="-188" width="60" height="13" rx="2"/></g>
+        </g>
+      </g>
+
+      <g data-g="stu">
+        <g id="stu">
+          <line class="k-leg" x1="-7" y1="420" x2="-9" y2="444"/><line class="k-leg" x1="7" y1="420" x2="9" y2="444"/>
+          <ellipse class="k-shoe" cx="-6" cy="446" rx="9" ry="4.5"/><ellipse class="k-shoe" cx="12" cy="446" rx="9" ry="4.5"/>
+          <rect class="s-body" x="-17" y="370" width="34" height="54" rx="11"/>
+          <path class="s-arm" id="sArm" d="M-12 388q-12 14-2 30"/>
+          <circle class="k-skin" cx="0" cy="348" r="21"/>
+          <path class="s-hair" d="M-21 346a21 21 0 0 1 42 0q-12-8-22-9q-12 1-20 9z"/>
+          <g id="sEyes"><circle class="k-face" cx="3" cy="350" r="2.5"/><circle class="k-face" cx="14" cy="350" r="2.5"/></g>
+          <g id="sHurt" style="display:none"><path class="s-x" d="M0 346l6 7m0-7l-6 7M11 346l6 7m0-7l-6 7"/></g>
+          <path class="k-grin" id="sMouth" d="M2 358q7 7 13 0"/>
+          <g id="sLamp" style="display:none"><rect class="c-dark" x="-10" y="414" width="22" height="8" rx="2"/><circle class="redlamp" cx="14" cy="418" r="4.5"/></g>
+        </g>
+        <text class="s-say" id="sSay" text-anchor="middle" x="60" y="268"></text>
+      </g>
+      <g id="kid" style="display:none">
+        <line class="k-leg" x1="-7" y1="420" x2="-9" y2="444"/><line class="k-leg" x1="7" y1="420" x2="9" y2="444"/>
+        <ellipse class="k-shoe" cx="-12" cy="446" rx="9" ry="4.5"/><ellipse class="k-shoe" cx="7" cy="446" rx="9" ry="4.5"/>
+        <line class="k-arm" x1="15" y1="386" x2="29" y2="406"/><circle class="k-skin" cx="30" cy="408" r="5"/>
+        <rect class="k-body" x="-17" y="370" width="34" height="54" rx="11"/>
+        <line class="k-arm" x1="-15" y1="386" x2="-31" y2="372"/><circle class="k-skin" cx="-33" cy="370" r="5"/>
+        <circle class="k-skin" cx="0" cy="348" r="21"/>
+        <path class="k-cap" d="M-21 344a21 21 0 0 1 42 0zM-21 344h-15v-5h15z"/>
+        <circle class="k-face" cx="-9" cy="350" r="2.5"/><circle class="k-face" cx="4" cy="350" r="2.5"/>
+        <path class="k-grin" d="M-12 357q9 10 18 0"/><circle class="k-cheek" cx="11" cy="357" r="4"/>
+      </g>
+      <line data-g="beam" id="beam" class="beam" x1="512" y1="370" x2="0" y2="328"/>
+
+      <g data-g="view">
+        <circle class="vbase" cx="78" cy="80" r="54"/>
+        <g clip-path="url(#vclip)">
+          <g id="vSun"><circle class="vsun" cx="78" cy="80" r="32"/><circle class="vspot" cx="67" cy="72" r="3.2"/><circle class="vspot" cx="90" cy="89" r="2.2"/><circle class="vspot" cx="84" cy="66" r="1.6"/></g>
+          <g id="vMoon"><circle class="vmoon" cx="78" cy="80" r="36"/><circle class="vcr" cx="66" cy="70" r="7"/><circle class="vcr" cx="90" cy="86" r="9"/><circle class="vcr" cx="72" cy="96" r="5"/><circle class="vcr" cx="92" cy="64" r="4"/></g>
+          <g id="vGlare"><circle class="vwhite" cx="78" cy="80" r="60"/><circle class="vred" cx="78" cy="80" r="42" filter="url(#blur)"/></g>
+          <g id="vSmudge" filter="url(#blur)"><ellipse class="vsm" cx="70" cy="84" rx="26" ry="15" transform="rotate(-30 70 84)"/><ellipse class="vsm" cx="92" cy="72" rx="16" ry="10" transform="rotate(20 92 72)"/></g>
+        </g>
+        <circle class="vring" cx="78" cy="80" r="54"/>
+        <text class="lbl" x="78" y="156" text-anchor="middle">접안렌즈 시야</text>
+      </g>
+      <g id="burst" style="display:none"><path class="bst" d="M0-30L8-11L28-17L16 0L28 17L8 11L0 30L-8 11L-28 17L-16 0L-28-17L-8-11Z"/><text class="bt" id="burstT" text-anchor="middle" y="-36">쾅!</text></g>
+      <rect id="flash" class="fl-danger" width="640" height="480" opacity="0"/>
+    </svg>
+    <div class="cap" id="cap" aria-live="polite"></div>
+  </section>
+  <section class="panel" id="panel" aria-label="활동"></section>
+</main>
+
+<footer class="foot">참고: 교육부·한국과학창의재단 「과학실험안전 매뉴얼」, 중앙교육연수원 「고등학교 과학실험 안전교육」 원격연수</footer>
+
+<script>
+(function(){
+'use strict';
+const $=(s,r)=>(r||document).querySelector(s);
+const $$=(s,r)=>Array.prototype.slice.call((r||document).querySelectorAll(s));
+const svg=$('#svg'),panel=$('#panel'),capEl=$('#cap'),rot=$('#rot'),tele=$('#tele'),wt=$('#wt'),scr=$('#scr');
+const filterEl=$('#filter'),fcapEl=$('#fcap'),flash=$('#flash'),burstEl=$('#burst'),kid=$('#kid'),beam=$('#beam');
+const RM=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+const CANCEL={};
+let epoch=0,busy=false,score=0,mode='parts';
+
+/* ---------- helpers ---------- */
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+const easeIn=t=>t*t;
+function tween(ms,fn){
+  const e=epoch;
+  return new Promise((res,rej)=>{
+    if(RM){fn(1);setTimeout(()=>{e===epoch?res():rej(CANCEL);},60);return;}
+    const t0=performance.now();
+    function f(now){
+      if(e!==epoch){rej(CANCEL);return;}
+      const t=Math.max(0,Math.min(1,(now-t0)/ms));
+      fn(t);
+      if(t<1)requestAnimationFrame(f);else res();
+    }
+    requestAnimationFrame(f);
+  });
+}
+function wait(ms){const e=epoch;return new Promise((res,rej)=>setTimeout(()=>{e===epoch?res():rej(CANCEL);},RM?Math.min(ms,120):ms));}
+function run(fn){
+  busy=true;
+  fn().then(()=>{busy=false;},err=>{if(err!==CANCEL){busy=false;if(window.console)console.error(err);}});
+}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function addScore(n){
+  score=Math.max(0,score+n);$('#scoreN').textContent=score;
+  const s=$('#score');s.classList.remove('pulse');void s.offsetWidth;s.classList.add('pulse');
+}
+function setCap(t,kind){capEl.textContent=t||'';capEl.className='cap'+(kind?' '+kind:'');}
+function card(kind,title,body,extra){return '<div class="card '+kind+'"><h3>'+title+'</h3>'+(body?'<p>'+body+'</p>':'')+(extra||'')+'</div>';}
+function showCard(id,html,focus){
+  const el=$('#'+id);if(!el)return;
+  el.innerHTML=html;
+  if(focus&&html){try{el.focus({preventScroll:true});}catch(e){}
+    if(el.scrollIntoView)el.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'});}
+}
+
+/* ---------- scene control ---------- */
+function groups(o){$$('[data-g]',svg).forEach(el=>{el.style.display=o[el.getAttribute('data-g')]?'':'none';});}
+function setRot(a){rot.setAttribute('transform','translate(320 250) rotate('+a.toFixed(2)+')');}
+function setLean(a){tele.setAttribute('transform','rotate('+a.toFixed(2)+' 320 450)');}
+function kidX(x){kid.setAttribute('transform','translate('+x.toFixed(1)+' 0)');beam.setAttribute('x1',(x-33).toFixed(1));}
+function showKid(x){kid.style.display='';kidX(x);}
+/* 관측 학생: 준비 상태와 사고에 따라 자리, 표정, 말이 바뀐다 */
+let stuAt=60;
+function stuSet(x,mood,say){
+  stuAt=x;
+  $('#stu').setAttribute('transform','translate('+x+' 450) scale(1.35) translate(0 -450)');
+  $('#sEyes').style.display=mood==='hurt'?'none':'';$('#sHurt').style.display=mood==='hurt'?'':'none';
+  $('#sMouth').setAttribute('d',mood==='hurt'?'M2 362q7 -7 13 0':mood==='oh'?'M5 358a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0':'M2 358q7 7 13 0');
+  $('#sArm').setAttribute('d',mood==='hurt'?'M-10 388q0-22 14-34':'M-12 388q-12 14-2 30');
+  const t=$('#sSay');t.textContent=say||'';t.setAttribute('x',Math.max(78,x));t.setAttribute('class','s-say'+(mood==='hurt'||mood==='oh'?' bad':mood==='look'?' good':''));
+}
+const STU_FX={eye:['hurt','눈이 부셔요!'],hot:['hurt','앗, 뜨거워!'],laser:['hurt','눈에 빛이!'],light:['hurt','눈이 부셔요!'],smudge:['oh','뿌옇게 보여요'],
+  bump:['oh','깜짝이야!'],trip:['oh','깜짝이야!'],weight:['oh','깜짝이야!'],swing:['oh','깜짝이야!'],lean:['oh','흔들려요!'],filterOff:['oh','어, 필터가…'],capOff:['oh','어, 캡이…']};
+function burst(x,y,t){burstEl.setAttribute('transform','translate('+x+' '+y+')');$('#burstT').textContent=t;burstEl.style.display='';}
+let viewBase='moon';
+function setView(s){
+  const obj=(s==='smudge')?viewBase:s;
+  const sun=$('#vSun'),moon=$('#vMoon');
+  sun.style.display=obj==='sun'?'':'none';
+  moon.style.display=obj==='moon'?'':'none';
+  [sun,moon].forEach(el=>{if(s==='smudge')el.setAttribute('filter','url(#blur)');else el.removeAttribute('filter');});
+  $('#vGlare').style.display=s==='glare'?'':'none';
+  $('#vSmudge').style.display=s==='smudge'?'':'none';
+}
+function resetFx(){
+  setRot(30);setLean(0);
+  wt.removeAttribute('transform');scr.style.display='';
+  [filterEl,fcapEl].forEach(el=>{el.removeAttribute('transform');el.style.opacity='';});
+  flash.setAttribute('opacity','0');burstEl.style.display='none';kid.style.display='none';
+  $$('[data-g]',svg).forEach(el=>{el.style.opacity='';});
+  setView('off');
+}
+async function flashFx(kind,peak,rest){
+  flash.setAttribute('class','fl-'+kind);
+  await tween(140,t=>flash.setAttribute('opacity',(peak*t).toFixed(3)));
+  await tween(620,t=>flash.setAttribute('opacity',(peak+(rest-peak)*ease(t)).toFixed(3)));
+}
+function wobble(){return tween(700,t=>setLean(Math.sin(t*Math.PI*4)*4*(1-t)));}
+const FX={
+  none:async()=>{},
+  eye:async()=>{setView('glare');await flashFx('danger',.7,.12);},
+  hot:async()=>{burst(112,286,'앗, 뜨거워!');await flashFx('danger',.3,0);},
+  bump:async()=>{burst(236,436,'쿵!');await wobble();},
+  trip:async()=>{showKid(700);await tween(480,t=>kidX(700-270*ease(t)));burst(424,436,'쿵!');await wobble();},
+  weight:async()=>{
+    scr.style.display='none';
+    await tween(380,t=>wt.setAttribute('transform','translate('+(62*easeIn(t)).toFixed(1)+' 0)'));
+    await tween(330,t=>{const d=95*easeIn(t);wt.setAttribute('transform','translate('+(62+d*.5).toFixed(1)+' '+(d*.866).toFixed(1)+')');});
+    burst(468,436,'쿵!');
+    await tween(420,t=>setRot(30-35*easeIn(t)));
+  },
+  swing:async()=>{await tween(520,t=>setRot(30-35*easeIn(t)));burst(250,414,'쾅!');await wait(250);},
+  laser:async()=>{beam.style.display='';await flashFx('danger',.3,0);},
+  light:async()=>{await flashFx('ink',.85,.1);},
+  smudge:async()=>{setView('smudge');await wait(450);},
+  lean:async()=>{
+    await tween(300,t=>kidX(545-95*ease(t)));
+    await tween(350,t=>setLean(-8*ease(t)));
+    await wait(200);
+    await tween(300,t=>setLean(-8+8*ease(t)));
+  },
+  filterOff:async()=>{
+    filterEl.style.display='';
+    await tween(450,t=>{filterEl.setAttribute('transform','translate('+(-50*t).toFixed(1)+' '+(-40*t).toFixed(1)+') rotate('+(-40*t).toFixed(1)+' -82 -182)');filterEl.style.opacity=String(1-t);});
+    await FX.eye();
+  },
+  capOff:async()=>{
+    fcapEl.style.display='';
+    await tween(420,t=>{fcapEl.setAttribute('transform','translate('+(-28*t).toFixed(1)+' '+(-34*t).toFixed(1)+')');fcapEl.style.opacity=String(1-t*.8);});
+    await wait(300);
+  }
+};
+Object.keys(FX).forEach(k=>{const f=FX[k],m=STU_FX[k];if(!m)return;FX[k]=async()=>{const near=(k==='eye'||k==='hot'||k==='smudge');stuSet(near?100:stuAt,m[0],m[1]);await f();};});
+(function makeStars(){
+  let s=7,h='';
+  const r=()=>{s=(s*16807)%2147483647;return s/2147483647;};
+  for(let i=0;i<48;i++){h+='<circle class="star" cx="'+(r()*640).toFixed(0)+'" cy="'+(r()*400).toFixed(0)+'" r="'+(0.6+r()*1.2).toFixed(1)+'" opacity="'+(0.25+r()*.6).toFixed(2)+'"/>';}
+  $('#stars').innerHTML=h;
+})();
+
+/* ---------- mode 1: parts ---------- */
+const PARTS=[
+ {id:'tripod',name:'삼각대',fn:'망원경 전체를 받칩니다.',safe:'다리 고정 나사를 끝까지 조입니다. 다리는 사람이 다니는 쪽으로 나오지 않게 둡니다.'},
+ {id:'tray',name:'액세서리 트레이',fn:'접안렌즈를 올려 두는 선반이고, 다리가 더 벌어지지 않게 잡아 줍니다.',safe:'트레이를 빼고 쓰지 않습니다. 다리가 벌어지면 망원경이 통째로 주저앉습니다.'},
+ {id:'mount',name:'적도의 가대',fn:'적경축과 적위축 두 축을 돌려 별의 움직임을 따라갑니다. 노란 손잡이가 클램프입니다.',safe:'클램프를 풀 때는 한 손으로 경통을 잡습니다. 균형이 조금이라도 어긋나 있으면 경통이 휙 돌아갑니다.'},
+ {id:'shaft',name:'균형추 봉(추봉)',fn:'균형추를 끼우는 쇠막대입니다.',safe:'가대에 끝까지 돌려 끼웁니다. 헐거우면 균형추와 함께 빠집니다.'},
+ {id:'screw',name:'낙하 방지 안전나사',fn:'균형추가 추봉 끝으로 빠지는 것을 막습니다.',safe:'균형추의 고정 나사가 풀려도 이 나사가 받쳐 줍니다. 균형추를 달자마자 끼우고, 관측 전에 손으로 한 번 더 돌려 봅니다.'},
+ {id:'weight',name:'균형추',fn:'경통과 무게를 맞춰 축이 가볍게 돌게 합니다.',safe:'무겁습니다. 발등 위로 떨어지면 골절까지 납니다. 추봉 끝 안전나사를 먼저 확인합니다.'},
+ {id:'band',name:'도브테일·경통 밴드',fn:'경통을 가대에 물려 고정합니다.',safe:'나사를 조인 뒤 경통을 살짝 흔들어 봅니다. 덜 조이면 경통이 통째로 빠집니다.'},
+ {id:'tube',name:'경통',fn:'빛이 지나가는 통입니다. 렌즈와 접안부를 한 줄로 잡아 줍니다.',safe:'가슴에 붙여 두 손으로 듭니다. 올릴 때는 한 사람이 옆에서 나사를 조입니다.'},
+ {id:'objective',name:'대물렌즈와 이슬 방지 후드',fn:'대물렌즈가 빛을 모아 상을 만듭니다. 후드는 이슬과 옆에서 드는 빛을 막습니다.',safe:'태양 필터는 반드시 여기, 대물렌즈 앞에 씌웁니다. 렌즈 면은 손으로 만지지 않습니다.'},
+ {id:'finder',name:'파인더(보조 망원경)',fn:'넓은 시야로 천체를 먼저 찾는 작은 망원경입니다.',safe:'파인더도 햇빛을 모읍니다. 태양 관측 때는 캡을 씌우거나 떼어 냅니다.'},
+ {id:'diagonal',name:'천정 미러',fn:'빛을 직각으로 꺾어 편한 자세로 보게 합니다.',safe:'고정 나사를 조이지 않으면 접안렌즈와 함께 빠져 떨어집니다.'},
+ {id:'eyepiece',name:'접안렌즈',fn:'대물렌즈가 만든 상을 확대해 눈으로 보게 합니다.',safe:'여기에 끼우는 선 필터는 쓰지 않습니다. 모인 햇빛의 열로 깨질 수 있습니다.'},
+ {id:'focuser',name:'초점 조절 손잡이',fn:'접안부를 앞뒤로 움직여 초점을 맞춥니다.',safe:'천천히 돌립니다. 손잡이를 잡고 망원경을 밀거나 당기지 않습니다.'},
+ {id:'filter',name:'태양 필터(분리형)',fn:'대물렌즈 앞 전체를 덮어 햇빛을 안전한 밝기로 줄입니다.',safe:'태양 관측용으로 인증된 필터만 씁니다. 구멍이나 긁힘이 있으면 쓰지 않고, 씌운 뒤 테이프로 한 번 더 고정합니다.'},
+ {id:'fcap',name:'파인더 캡(분리형)',fn:'파인더 앞을 막는 뚜껑입니다.',safe:'태양 관측 날에는 처음부터 끝까지 씌워 둡니다. 학생이 열지 못하게 테이프로 붙입니다.'}
+];
+const OPT_R='<svg viewBox="0 0 360 150" role="img" aria-label="굴절 망원경의 빛의 경로"><rect class="o-tube" x="62" y="40" width="200" height="70"/><rect class="o-tube" x="262" y="61" width="48" height="28"/><ellipse class="glass" cx="70" cy="75" rx="7" ry="33"/><ellipse class="glass" cx="296" cy="75" rx="4" ry="11"/><path class="o-ray" d="M8 48H70L250 75L296 81.9H348M8 75H348M8 102H70L250 75L296 68.1H348"/><circle class="o-foc" cx="250" cy="75" r="3.5"/><text class="o-t" x="70" y="130" text-anchor="middle">대물렌즈</text><text class="o-t" x="250" y="100" text-anchor="middle">초점</text><text class="o-t" x="296" y="130" text-anchor="middle">접안렌즈</text><text class="o-t" x="8" y="30">평행한 별빛</text><text class="o-t" x="348" y="58" text-anchor="end">눈</text></svg>';
+const OPT_N='<svg viewBox="0 0 360 150" role="img" aria-label="뉴턴식 반사 망원경의 빛의 경로"><path class="o-tube" d="M50 40H310V110H50"/><rect class="o-tube" x="150" y="8" width="24" height="32"/><path class="o-mir" d="M303 44Q293 75 303 106"/><line class="o-mir" x1="152" y1="65" x2="172" y2="85"/><ellipse class="glass" cx="162" cy="13" rx="9" ry="3"/><path class="o-ray" d="M8 50H298L155.9 68.9L162 23L163.5 12V2M8 100H298L170 83L162 23L160.5 12V2"/><circle class="o-foc" cx="162" cy="23" r="3"/><text class="o-t" x="310" y="130" text-anchor="end">주경(오목 거울)</text><text class="o-t" x="162" y="130" text-anchor="middle">부경(평면 거울)</text><text class="o-t" x="182" y="18">접안렌즈</text><text class="o-t" x="142" y="27" text-anchor="end">초점</text><text class="o-t" x="8" y="30">평행한 별빛</text></svg>';
+let optKind='r';
+function optHtml(){
+  return (optKind==='r'?OPT_R:OPT_N)+'<p class="sub" style="margin-top:.5rem">'+(optKind==='r'
+    ?'굴절 망원경은 대물렌즈가 빛을 꺾어 초점에 모읍니다. 햇빛도 똑같이 모이므로 필터는 렌즈 앞에서 막아야 합니다.'
+    :'반사 망원경은 통 안쪽 끝의 오목 거울이 빛을 모으고, 작은 평면 거울이 옆으로 꺾어 줍니다. 통 앞이 열려 있어 태양 필터로 입구 전체를 덮어야 합니다.')+'</p>';
+}
+function renderParts(){
+  resetFx();
+  groups({g1:1,g2:1,g3:1,g4:1,g5:1,filter:1,fcap:1,night:1,moon:1});
+  filterEl.setAttribute('transform','translate(0 -22)');fcapEl.setAttribute('transform','translate(0 -13)');
+  panel.innerHTML='<h2>구조 살펴보기</h2><p class="lead">그림에서 부품을 누르거나 아래에서 이름을 고르세요. 노란색은 안전과 바로 이어지는 나사와 덮개입니다.</p>'+
+    '<div class="chips">'+PARTS.map(p=>'<button type="button" class="chip" id="chip-'+p.id+'" data-act="part" data-id="'+p.id+'" aria-pressed="false">'+p.name+'</button>').join('')+'</div>'+
+    '<div id="partInfo" aria-live="polite">'+card('warn','부품을 골라 보세요','이름, 하는 일, 지켜야 할 안전 수칙이 여기에 나옵니다.')+'</div>'+
+    '<div class="optics"><h3>빛은 이렇게 지나갑니다</h3><div class="seg" role="group" aria-label="망원경 종류"><button type="button" id="opt-r" data-act="opt" data-v="r" aria-pressed="'+(optKind==='r')+'">굴절</button><button type="button" id="opt-n" data-act="opt" data-v="n" aria-pressed="'+(optKind==='n')+'">반사(뉴턴식)</button></div><div id="optBox">'+optHtml()+'</div></div>';
+  setCap('굴절 망원경과 독일식 적도의','info');
+}
+function selPart(id){
+  const p=PARTS.find(x=>x.id===id);if(!p)return;
+  $$('[data-part]',svg).forEach(el=>el.classList.toggle('sel',el.getAttribute('data-part')===id));
+  $$('.chip',panel).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.id===id)));
+  const box=$('#partInfo');
+  if(box)box.innerHTML='<div class="card warn"><h3>'+p.name+'</h3><dl><dt>하는 일</dt><dd>'+p.fn+'</dd><dt>안전</dt><dd>'+p.safe+'</dd></dl></div>';
+  setCap(p.name,'info');
+}
+svg.addEventListener('click',e=>{if(mode!=='parts')return;const g=e.target.closest('[data-part]');if(g)selPart(g.getAttribute('data-part'));});
+svg.addEventListener('mouseover',e=>{if(mode!=='parts')return;const g=e.target.closest('[data-part]');if(g&&!g.classList.contains('sel'))selPart(g.getAttribute('data-part'));});
+
+/* ---------- mode 2: assembly ---------- */
+const ASM=[
+ {t:'평평하고 단단한 곳에 삼각대를 펴고 다리 고정 나사를 조인다',cap:'삼각대를 폈습니다',tip:'삼각대 다리는 관측자가 다니는 쪽으로 나오지 않게 둡니다. 트레이까지 끼워야 다리가 벌어지지 않습니다.'},
+ {t:'가대를 삼각대에 올려 고정한다',cap:'가대를 올렸습니다',tip:'가대는 무겁습니다. 한 손으로 잡은 채 아래 고정 나사를 끝까지 조입니다.'},
+ {t:'추봉을 끼우고 균형추를 달아 고정 나사를 조인 뒤, 추봉 끝 안전나사를 끼운다',cap:'균형추를 달았습니다',tip:'균형추는 한 손으로 받치고 끼워 고정 나사를 조입니다. 추봉 끝 안전나사는 고정 나사가 풀렸을 때 균형추가 빠지지 않게 받쳐 줍니다. 둘 다 조입니다.'},
+ {t:'경통을 올리고 밴드/도브테일 나사를 조인다',cap:'경통을 올렸습니다',tip:'경통은 가슴에 붙여 두 손으로 듭니다. 한 사람이 들고 있는 동안 다른 사람이 옆에서 나사를 조입니다.'},
+ {t:'파인더, 천정 미러, 접안렌즈를 끼운다',cap:'접안부 부품을 끼웠습니다',tip:'렌즈 면은 손으로 만지지 않습니다. 고정 나사를 조인 뒤 살짝 당겨 봅니다.'},
+ {t:'클램프를 풀어 적경축·적위축 균형을 맞춘다',cap:'균형을 맞췄습니다',tip:'클램프를 풀 때는 한 손으로 경통을 잡습니다. 손을 놓아도 멈춰 있으면 균형이 맞은 것입니다.'}
+];
+const DIS=[
+ {t:'적경축·적위축 클램프를 잠근다',cap:'클램프를 잠갔습니다',tip:'클램프를 잠가 두어야 부품을 뺄 때 경통이 돌지 않습니다.'},
+ {t:'접안렌즈, 천정 미러, 파인더를 빼서 케이스에 넣는다',cap:'작은 부품을 뺐습니다',tip:'빼는 대로 뚜껑을 닫아 케이스에 넣습니다. 트레이에 올려 둔 채 다음 단계로 가지 않습니다.'},
+ {t:'밴드/도브테일 나사를 풀고 경통을 내린다',cap:'경통을 내렸습니다',tip:'한 사람이 경통을 두 손으로 받친 뒤에 다른 사람이 나사를 풉니다. 균형추는 아직 그대로 둡니다.'},
+ {t:'추봉 끝 안전나사를 빼고, 고정 나사를 풀어 균형추를 뺀 뒤 추봉을 뺀다',cap:'균형추와 추봉을 뺐습니다',tip:'균형추는 한 손으로 받치고 고정 나사를 풉니다. 발은 균형추 아래에서 뺍니다.'},
+ {t:'가대를 삼각대에서 내린다',cap:'가대를 내렸습니다',tip:'아래 고정 나사를 푸는 동안 다른 손으로 가대를 잡고 있습니다.'},
+ {t:'삼각대 다리를 접고 고정 나사를 조인다',cap:'정리를 마쳤습니다',tip:'다리를 접을 때 손가락이 끼지 않게 다리 바깥쪽을 잡습니다.'}
+];
+let asm;
+const ASM_SAY={a:['조립을 도울게요','다리 나사를 꽉 조였어요','가대를 잡고 조였어요','안전나사까지 끼웠어요','둘이서 들어 올렸어요','렌즈 면은 안 만졌어요','손을 놓아도 안 돌아요!'],
+  d:['분해를 도울게요','클램프를 잠갔어요','바로 케이스에 넣었어요','둘이서 받쳐 내렸어요','발은 빼고 받쳤어요','가대를 잡고 풀었어요','정리 끝!']};
+function newAsm(phase){asm={phase:phase,done:0,order:shuffle([1,2,3,4,5,6]),card:''};}
+function asmG(){
+  const n=asm.done,o={night:1,moon:1};
+  if(asm.phase==='a'){for(let i=1;i<=5;i++)o['g'+i]=n>=i;}
+  else{o.g5=n<2;o.g4=n<3;o.g3=n<4;o.g2=n<5;o.g1=n<6;o['case']=n>=6;}
+  o.stu=1;$('#sLamp').style.display='none';stuSet(60,n?'look':'wait',ASM_SAY[asm.phase][n]);
+  return o;
+}
+function renderAsm(){
+  const steps=asm.phase==='a'?ASM:DIS,fin=asm.done>=6;
+  let h='<h2>'+(asm.phase==='a'?'조립하기':'분해하기')+'</h2><ol class="pips" aria-label="6단계 가운데 '+asm.done+'단계 완료">';
+  for(let i=1;i<=6;i++)h+='<li'+(i<=asm.done?' class="on"':'')+'></li>';
+  h+='</ol><p class="lead">'+(fin?'모든 단계를 마쳤습니다.':'다음에 할 일을 고르세요. 순서가 틀리면 사고가 납니다.')+'</p><div class="choices">';
+  asm.order.forEach(id=>{
+    const dn=id<=asm.done;
+    h+='<button type="button" class="choice'+(dn?' done':'')+'" id="step-'+id+'" data-act="step" data-id="'+id+'"'+(dn?' disabled':'')+'><span class="num">'+(dn?id:'?')+'</span><span>'+steps[id-1].t+'</span></button>';
+  });
+  h+='</div><div id="card2" class="cardslot" tabindex="-1">'+asm.card+'</div>';
+  panel.innerHTML=h;
+}
+function asmWrongMsg(c,n){
+  if(asm.phase==='a'){
+    if(c===2)return '삼각대가 아직 서 있지 않습니다. 가대를 올릴 자리부터 만듭니다.';
+    if(c===3)return '추봉을 끼울 가대가 아직 없습니다. 가대부터 삼각대에 올려 고정합니다.';
+    if(c===4)return '경통을 올릴 가대가 아직 없습니다. 경통은 가장 무겁고 비싼 부품이라 받침이 다 준비된 뒤에 올립니다.';
+    if(c===5)return '파인더와 접안렌즈는 경통에 끼우는 부품입니다. 경통이 먼저 올라가야 합니다.';
+    return n<4?'균형을 맞추려면 균형추와 경통이 모두 달려 있어야 합니다.':'파인더와 접안렌즈까지 달아야 실제 관측할 때의 무게가 됩니다. 부품을 다 끼운 뒤에 균형을 맞춥니다.';
+  }
+  if(c===2)return '클램프가 풀린 채로 부품을 빼면 무게가 달라져 경통이 움직입니다. 먼저 클램프를 잠급니다.';
+  if(c===3)return n===0?'클램프가 풀려 있으면 밴드 나사를 푸는 순간 경통이 돌아갑니다. 먼저 클램프를 잠급니다.':'접안렌즈와 천정 미러는 끼워만 둔 부품입니다. 경통을 내리다 기울이면 빠져서 떨어집니다. 작은 부품부터 뺍니다.';
+  if(c===5)return '가대에 아직 부품이 달려 있습니다. 통째로 들면 무겁고, 들다가 균형추나 경통이 빠질 수 있습니다.';
+  return '삼각대 위에 아직 장비가 있습니다. 위에서부터 차례로 내린 뒤에 접습니다.';
+}
+function pickStep(id){
+  if(busy||asm.done>=6)return;
+  const steps=asm.phase==='a'?ASM:DIS,n=asm.done;
+  if(id===n+1){
+    asm.done=id;addScore(5);
+    const s=steps[id-1];setCap(s.cap,'ok');
+    let extra='';
+    if(id===6){
+      addScore(10);
+      extra=asm.phase==='a'
+        ?'<p>조립 끝. 기억할 순서는 "균형추 먼저, 경통 나중"입니다.</p><button type="button" class="btn" id="btnToDis" data-act="toDis">이제 분해하기</button>'
+        :'<p>분해 끝. 기억할 순서는 "경통 먼저, 균형추 나중"입니다. 경통은 균형추가 달려 있을 때만 올리고 내립니다.</p><button type="button" class="btn" id="btnAsmAgain" data-act="asmAgain">처음부터 다시</button>';
+    }
+    asm.card=card('ok',id+'단계 완료','<span class="tip">안전 한 줄</span> '+s.tip,extra);
+    const a=asm.phase==='a';
+    run(async()=>{
+      resetFx();groups(asmG());renderAsm();showCard('card2',asm.card,true);
+      if(a&&id<=5){const els=$$('[data-g="g'+id+'"]',svg);await tween(380,t=>els.forEach(el=>{el.style.opacity=String(t);}));els.forEach(el=>{el.style.opacity='';});}
+      else if(a&&id===6){await tween(900,t=>setRot(30+Math.sin(t*Math.PI*3)*9*(1-t)));}
+    });
+    return;
+  }
+  addScore(-2);
+  const crash=(asm.phase==='a'&&id===4&&n===2)||(asm.phase==='d'&&id===4&&n<3);
+  if(!crash){
+    asm.card=card('warn','아직 할 수 없습니다',asmWrongMsg(id,n),'<p class="sub">다른 단계를 골라 보세요.</p>');
+    setCap('순서를 다시 생각해 보세요','info');stuSet(60,'oh','어, 아직 안 되는데요?');showCard('card2',asm.card,true);return;
+  }
+  const a=asm.phase==='a';
+  asm.card=card('danger','사고: 경통이 돌아가 삼각대를 쳤습니다',
+    (a?'균형추 없이 경통만 올리면':'경통이 달린 채로 균형추를 빼면')+' 무게 중심이 경통 쪽으로 쏠려 적경축이 돌아갑니다. 경통이 삼각대에 부딪히고, 잡고 있던 손이 끼일 수 있습니다.',
+    '<p class="tip">'+(a?'조립은 균형추 먼저, 경통 나중입니다.':'분해는 경통 먼저, 균형추 나중입니다.')+'</p><p class="sub">이 단계는 진행되지 않았습니다. 다시 골라 보세요.</p>');
+  run(async()=>{
+    const o=asmG();o.g4=true;if(!a)o.g3=false;
+    groups(o);setCap('경통이 휙 돌아갑니다!','danger');stuSet(60,'oh','손이 끼일 뻔했어요!');
+    await tween(600,t=>setRot(30-82*easeIn(t)));
+    burst(356,384,'쾅!');
+    await flashFx('danger',.3,0);
+    showCard('card2',asm.card,true);
+    await wait(450);
+    resetFx();groups(asmG());
+  });
+}
+
+/* ---------- mode 3: checklist + kid ---------- */
+const X1={id:'x1',bad:1,t:'접안렌즈에 끼우는 선 필터(sun filter)를 쓴다',why:'접안렌즈 쪽은 햇빛이 한 점으로 모이는 자리입니다. 필터가 열을 받아 깨질 수 있어서 쓰지 않습니다. 필터는 대물렌즈 앞에만 씌웁니다.'};
+const X2={id:'x2',bad:1,t:'선글라스를 끼고 본다',why:'선글라스는 태양 관측용이 아닙니다. 망원경이 모은 햇빛을 막지 못합니다.'};
+const X3={id:'x3',bad:1,t:'셀로판지 여러 겹을 댄다',why:'셀로판지는 눈에 보이지 않는 빛까지 막아 주지 못합니다. 어둡게 보여도 안전하지 않습니다.'};
+const D3={id:'d3',req:1,t:'파인더에 캡을 씌웠다(또는 파인더를 떼어 냈다)',inc:{fx:'eye',title:'파인더로 햇빛이 들어왔습니다',why:'파인더도 작은 망원경이라 햇빛을 모읍니다. 들여다보면 눈을 다칩니다. 들여다보지 않아도 파인더 뒤로 모인 햇빛이 접안렌즈를 보는 사람의 머리카락이나 옷, 피부를 태울 수 있습니다.'}};
+const D4={id:'d4',req:1,t:'망원경 그림자가 가장 작아지는 방향으로 태양을 찾는다(파인더로 찾지 않는다)',inc:{fx:'eye',title:'파인더로 태양을 찾으려 했습니다',why:'태양은 파인더로 찾지 않습니다. 바닥에 생긴 망원경 그림자가 가장 작고 둥글어지는 방향이 태양 쪽입니다.'}};
+const D5={id:'d5',req:1,t:'관찰 구역과 대기 구역을 바닥 테이프로 나누었다',inc:{fx:'bump',title:'학생들이 망원경 주위로 몰렸습니다',why:'구역을 나누지 않으면 줄 선 학생이 삼각대를 차거나 필터를 건드립니다. 관찰 구역에는 한 번에 한 명만 들어옵니다.'}};
+const LISTS={
+ filter:[
+  {id:'d1',req:1,t:'대물렌즈 앞에 태양 필터를 씌우고 테이프로 한 번 더 고정했다',inc:{fx:'eye',title:'필터 없이 태양을 조준했습니다',why:'망원경은 햇빛을 한 점으로 모읍니다. 인증된 필터로 대물렌즈 앞 전체를 덮지 않으면 잠깐만 봐도 망막이 영구적으로 손상될 수 있습니다.'}},
+  X1,
+  {id:'d2',req:1,t:'필터에 구멍·긁힘이 없는지 하늘에 비춰 확인했다',inc:{fx:'eye',title:'필터의 작은 구멍으로 햇빛이 샜습니다',why:'바늘구멍만 한 흠으로도 모인 햇빛이 그대로 눈에 들어옵니다. 씌우기 전에 하늘에 비춰 보고, 흠이 있으면 그 필터는 쓰지 않습니다.'}},
+  D3,X2,D4,X3,D5],
+ proj:[
+  {id:'p1',req:1,t:'접안렌즈 뒤에 태양 투영판을 달고 단단히 고정했다',inc:{fx:'eye',title:'투영판 없이 접안렌즈를 들여다봤습니다',why:'투영판 방식에서는 접안렌즈로 강한 햇빛이 그대로 나옵니다. 눈을 대면 안 되고, 반드시 투영판에 비친 상만 봅니다.'}},
+  X1,
+  {id:'p2',req:1,t:'투영판과 접안렌즈 사이에 손·얼굴을 넣지 않도록 안내했다',inc:{fx:'hot',title:'학생이 투영판 앞에 손을 넣었습니다',why:'접안렌즈와 투영판 사이에는 모인 햇빛이 지나갑니다. 손을 넣으면 데고, 얼굴을 넣으면 눈을 다칩니다.'}},
+  D3,X2,
+  {id:'p3',req:1,t:'접안렌즈가 뜨거워지므로 망원경을 태양 쪽으로 오래 두지 않고 중간에 돌려 식힌다',inc:{fx:'hot',title:'접안렌즈가 뜨거워졌습니다',why:'투영판 방식은 햇빛이 줄지 않은 채 접안렌즈를 지나갑니다. 오래 두면 접안렌즈가 뜨거워져 상하거나 만지다 델 수 있습니다.'}},
+  D4,D5],
+ night:[
+  {id:'n1',req:1,t:'적색 손전등을 준비했다',inc:{fx:'light',title:'누군가 흰 손전등을 켰습니다',why:'밝은 빛을 보면 어둠에 익숙해진 눈이 처음 상태로 돌아갑니다. 한동안 발밑이 안 보여 넘어지기 쉽습니다.'}},
+  {id:'n2',req:1,t:'삼각대 다리와 전선에 야광 테이프나 표시를 했다',inc:{fx:'trip',title:'학생이 삼각대 다리에 걸렸습니다',why:'어두우면 벌어진 삼각대 다리와 바닥의 전선이 보이지 않습니다. 야광 테이프로 위치를 알려 줍니다.'}},
+  {id:'n3',req:1,t:'이동 동선과 대기 구역을 미리 안내했다',inc:{fx:'trip',title:'학생들이 어둠 속에서 서로 엉켰습니다',why:'어디로 다니고 어디서 기다리는지 모르면 망원경 주위로 몰립니다. 불을 끄기 전에 동선을 걸어 보게 합니다.'}},
+  {id:'n4',req:1,t:'균형추 고정 나사, 추봉 끝 안전나사, 클램프를 다시 확인했다',inc:{fx:'weight',title:'균형추가 미끄러져 떨어졌습니다',why:'옮기거나 균형을 다시 맞추는 동안 균형추 고정 나사가 덜 조여질 수 있습니다. 추봉 끝 안전나사까지 빠져 있으면 균형추가 그대로 떨어집니다. 어두워지기 전에 두 나사를 손으로 한 번 더 돌려 봅니다.'}},
+  {id:'n5',req:1,t:'별 지시기(레이저 포인터)는 교사만 쓰고 사람·항공기·차량 쪽으로 향하지 않는다',inc:{fx:'laser',title:'별 지시기가 학생 손에 들어갔습니다',why:'레이저 빛은 멀리까지 퍼지지 않고 갑니다. 눈에 들어가면 다치고, 항공기 조종사나 운전자의 시야를 가립니다.'}},
+  {id:'n6',req:1,t:'귀가 방법과 보호자 연락을 확인했다',inc:{fx:'none',title:'관측이 끝났는데 귀가 계획이 없습니다',why:'밤 관측은 늦게 끝납니다. 누가 어떻게 집에 가는지, 보호자와 연락이 되는지 관측 전에 확인합니다.'}}]
+};
+const EYE_OK='즉시 관측을 멈추고 눈을 비비지 않게 한 뒤, 증상이 없어도 안과 진료를 받게 한다';
+const VIOL=[
+ {id:'v1',s:'day',fx:'filterOff',cap:'태양 필터를 몰래 떼고 접안렌즈에 눈을 댔어요!',
+  a:[[EYE_OK,1,'맞습니다. 증상은 몇 시간 뒤에 나타날 수 있어서 지금 괜찮아 보여도 안과에 갑니다.'],['눈이 괜찮다고 하면 계속 관측하게 한다',0,'괜찮다는 말로 판단할 수 없습니다. 증상은 몇 시간 뒤에 나타날 수 있습니다.'],['찬물로 눈을 씻기고 조금 쉬게 한 뒤 다시 보게 한다',0,'씻어서 나아지는 손상이 아닙니다. 관측을 멈추고 안과로 보냅니다.']],
+  tip:'필터를 테이프로 한 번 더 고정하고, 교사가 망원경 옆을 떠나지 않습니다.'},
+ {id:'v2',s:'day',fx:'capOff',cap:'파인더 캡을 열고 들여다보려 해요!',
+  a:[['파인더로는 잠깐 봐도 괜찮다고 알려 준다',0,'파인더도 햇빛을 모으는 망원경입니다. 잠깐도 안 됩니다.'],['학생을 망원경에서 떼어 놓고 파인더 캡을 다시 씌운다',1,'맞습니다. 먼저 눈을 떼게 하고 바로 캡을 씌웁니다.'],['선글라스를 씌워 주고 보게 한다',0,'선글라스는 모인 햇빛을 막지 못합니다.']],
+  tip:'태양 관측 날에는 파인더를 아예 떼어 케이스에 넣어 둡니다.'},
+ {id:'v3',s:'both',fx:'swing',cap:'접안렌즈를 바꿔 끼워 균형이 어긋나 있었는데, 클램프를 풀고 손을 놓았어요. 경통이 휙 돌아갑니다!',
+  a:[['돌아가는 경통을 한 손으로 재빨리 낚아챈다',0,'움직이는 경통에 손이 끼일 수 있습니다. 먼저 사람을 물러나게 합니다.'],['균형추를 빼서 가볍게 만든다',0,'균형추를 빼면 경통 쪽이 더 무거워져 더 세게 돌아갑니다.'],['주변 학생을 물러나게 하고, 멈춘 경통을 두 손으로 잡은 채 클램프를 잠근다',1,'맞습니다. 사람이 먼저이고, 그다음에 경통을 잡고 잠급니다.']],
+  tip:'클램프는 교사나 정해진 조작 담당만 만지고, 풀 때는 한 손으로 경통을 잡습니다.'},
+ {id:'v4',s:'both',fx:'weight',cap:'균형추 고정 나사를 풀었어요. 추봉 끝 안전나사도 빠져 있어서, 균형추가 미끄러져 발 쪽으로 떨어집니다!',
+  a:[['다친 학생을 움직이지 않게 하고, 발을 고정해 냉찜질하며 보건교사나 119에 연락한다',1,'맞습니다. 골절일 수 있으므로 걷게 하지 않습니다.'],['신발을 벗기고 발가락을 움직여 보게 한다',0,'뼈가 다쳤다면 움직일수록 심해집니다.'],['걸어서 보건실까지 가게 한다',0,'체중을 실으면 더 다칩니다. 그 자리에서 고정하고 도움을 부릅니다.']],
+  tip:'관측 전에 균형추 고정 나사와 추봉 끝 안전나사를 손으로 돌려 확인하고, 균형추 아래에는 발을 두지 않게 합니다.'},
+ {id:'v5',s:'night',fx:'trip',cap:'어두운 데서 뛰다가 삼각대 다리에 걸렸어요!',
+  a:[['망원경부터 살펴보고 초점을 다시 맞춘다',0,'장비보다 사람이 먼저입니다.'],['관측을 잠시 멈추고 넘어진 학생부터 살핀 뒤, 망원경이 넘어지지 않게 잡는다',1,'맞습니다. 학생 상태를 먼저 보고 장비를 확인합니다.'],['넘어진 학생을 바로 일으켜 세워 계속 관측하게 한다',0,'다친 곳이 있는지 확인하기 전에는 일으켜 세우지 않습니다.']],
+  tip:'삼각대 다리에 야광 테이프를 붙이고, 관측장에서는 걷기만 하기로 미리 약속합니다.'},
+ {id:'v6',s:'night',fx:'laser',cap:'별 지시기를 친구 얼굴 쪽으로 비췄어요!',
+  a:[['장난치지 말라고 말하고 계속 쓰게 한다',0,'별 지시기는 학생이 쓰는 물건이 아닙니다. 바로 거둡니다.'],['빛을 본 학생에게 눈을 세게 비벼 보라고 한다',0,'눈을 비비면 안 됩니다.'],['별 지시기를 바로 끄게 해 거두고, 빛을 본 학생의 눈 상태를 확인해 이상이 있으면 안과로 보낸다',1,'맞습니다. 먼저 끄고 거둔 뒤 눈 상태를 확인합니다. 빛이 눈에 바로 들어갔거나 잔상, 흐림이 남으면 안과 진료를 받게 합니다.']],
+  tip:'별 지시기는 교사만 쓰고, 쓰지 않을 때는 주머니에 넣어 둡니다.'},
+ {id:'v7',s:'both',fx:'smudge',cap:'접안렌즈를 손가락으로 문질렀어요. 상이 뿌옇습니다.',
+  a:[['옷소매로 힘주어 닦는다',0,'먼지가 낀 채로 문지르면 렌즈 코팅이 긁힙니다.'],['손을 떼게 하고, 블로어로 먼지를 분 뒤 렌즈 전용 천으로 가볍게 닦는다',1,'맞습니다. 먼지를 먼저 불어 내고 가볍게 닦습니다.'],['입김을 불고 휴지로 문지른다',0,'휴지는 렌즈를 긁습니다.']],
+  tip:'렌즈 면은 손으로 만지지 않는다고 관측 전에 알려 줍니다.'},
+ {id:'v8',s:'both',fx:'lean',cap:'망원경에 기대고 매달려요. 삼각대가 기웁니다!',
+  a:[['학생을 바로 떼어 놓고, 삼각대 다리 고정 나사와 수평을 다시 확인한다',1,'맞습니다. 한 번 밀린 삼각대는 나사가 풀렸을 수 있습니다.'],['넘어지지 않았으니 그대로 관측한다',0,'다리가 밀리거나 나사가 풀렸을 수 있습니다. 다시 확인합니다.'],['학생에게 삼각대를 붙잡고 있으라고 한다',0,'사람이 붙잡으면 더 흔들립니다. 떼어 놓는 것이 먼저입니다.']],
+  tip:'접안렌즈에는 눈만 가져가고, 손은 뒷짐을 지게 합니다.'},
+ {id:'v9',s:'night',fx:'light',cap:'밝은 휴대폰 손전등을 켰어요. 모두 눈이 부십니다!',
+  a:[['어두우면 위험하니 모두 휴대폰 손전등을 켜게 한다',0,'눈이 어둠에 익숙해지지 못해 오히려 발밑이 더 안 보입니다.'],['눈이 부신 학생에게 바로 망원경을 보게 한다',0,'눈이 다시 어둠에 익숙해질 때까지는 어두운 천체가 보이지 않습니다.'],['손전등을 끄게 하고, 적색 손전등만 쓰도록 다시 안내한다',1,'맞습니다. 눈이 다시 어둠에 익숙해질 때까지 자리에서 기다리게 합니다.']],
+  tip:'관측 전에 휴대폰은 가방에 넣게 하고, 필요한 빛은 적색 손전등으로만 씁니다.'},
+ {id:'v10',s:'day',fx:'bump',cap:'구역 테이프를 넘어와 줄 선 친구를 밀었어요. 망원경이 흔들립니다!',
+  a:[['밀린 학생이 바로 접안렌즈를 보게 한다',0,'흔들린 뒤에는 필터가 벗겨졌는지부터 확인해야 합니다.'],['관측을 멈추고 학생들을 대기 구역으로 돌려보낸 뒤, 필터와 파인더 캡을 다시 확인한다',1,'맞습니다. 부딪힌 뒤에는 필터와 캡이 제자리에 있는지 꼭 봅니다.'],['줄을 망원경에 더 가깝게 세운다',0,'가까울수록 삼각대를 건드리기 쉽습니다.']],
+  tip:'관찰 구역에는 한 번에 한 명만 들어오게 합니다.'}
+];
+let m3;
+function newM3(scen,method){m3={scen:scen||'day',method:method||'filter',checked:{},started:false,last:(m3&&m3.last)||null,quiz:null,award:{}};viewBase=m3.scen==='day'?'sun':'moon';}
+function curList(){return m3.scen==='night'?LISTS.night:LISTS[m3.method];}
+function sync3(){
+  resetFx();
+  const c=m3.checked,day=m3.scen==='day',pj=m3.method==='proj';
+  groups({g1:1,g2:1,g3:1,g4:1,g5:1,view:1,stu:1,day:day,night:!day,moon:!day,
+    filter:day&&!pj&&c.d1,fcap:day&&c.d3,shadow:day&&c.d4,zone:day&&c.d5,proj:day&&pj&&c.p1,
+    red:!day&&c.n1,glow:!day&&c.n2,path:!day&&c.n3});
+  setView(m3.started&&!(day&&pj)?(day?'sun':'moon'):'off');
+  $('#sLamp').style.display=(!day&&c.n1)?'':'none';
+  if(m3.started)stuSet(day&&pj?60:100,'look',day&&pj?'투영판으로 같이 봐요':(day?'흑점이 보여요!':'달이 보여요!'));
+  else stuSet(60,'wait',day&&c.d5?'대기 구역이 따로 있어요':'차례를 기다려요');
+}
+function render3(){
+  const day=m3.scen==='day',pj=m3.method==='proj';
+  let h='<h2>관측 준비 체크</h2><div class="seg" role="group" aria-label="상황 고르기">'+
+    '<button type="button" id="scen-day" data-act="scen" data-v="day" aria-pressed="'+day+'">낮: 태양 관측</button>'+
+    '<button type="button" id="scen-night" data-act="scen" data-v="night" aria-pressed="'+(!day)+'">밤: 달·행성 관측</button></div>';
+  if(day){
+    h+='<div class="seg" role="group" aria-label="태양 관측 방법"><button type="button" id="meth-filter" data-act="meth" data-v="filter" aria-pressed="'+(!pj)+'">태양 필터로 보기</button><button type="button" id="meth-proj" data-act="meth" data-v="proj" aria-pressed="'+pj+'">태양 투영판에 비추기</button></div>';
+    if(pj)h+='<p class="note"><b>투영판 방식 주의</b> 투영판과 접안렌즈 사이에 손이나 얼굴을 넣지 않습니다. 접안렌즈가 뜨거워집니다. 망원경을 태양 쪽으로 오래 두지 않습니다.</p>';
+  }
+  h+='<p class="lead">'+(day?'맞는 준비만 골라 표시한 뒤 관측을 시작하세요. 쓰면 안 되는 방법도 섞여 있습니다.':'빠짐없이 확인한 뒤 관측을 시작하세요.')+'</p><ul class="chk">';
+  curList().forEach(it=>{h+='<li><input type="checkbox" id="chk-'+it.id+'" data-id="'+it.id+'"'+(m3.checked[it.id]?' checked':'')+'><label for="chk-'+it.id+'" id="lab-'+it.id+'">'+it.t+'</label></li>';});
+  h+='</ul><div class="acts"><button type="button" class="btn" id="btnStart" data-act="start">관측 시작</button><button type="button" class="btn kid" id="btnKid" data-act="kid">개구쟁이 등장!</button></div><div id="card3" class="cardslot" tabindex="-1"></div>';
+  panel.innerHTML=h;
+  setCap(day?'낮, 태양 관측 준비':'밤, 달·행성 관측 준비','info');
+}
+function chk3(c){
+  const it=curList().find(x=>x.id===c.dataset.id);if(!it)return;
+  if(it.bad){
+    if(c.checked){
+      c.checked=false;$('#lab-'+it.id).classList.add('bad');addScore(-3);
+      showCard('card3',card('warn','이 방법은 쓰지 않습니다',it.why,'<p class="sub">표시를 지웠습니다.</p>'),false);
+      const s=$('#card3');if(s&&s.scrollIntoView)s.scrollIntoView({block:'nearest'});
+    }
+    return;
+  }
+  m3.checked[it.id]=c.checked;m3.started=false;
+  if(!busy&&!m3.quiz){sync3();setCap(c.checked?'준비 하나를 마쳤습니다':'준비 하나를 뺐습니다','info');}
+}
+function start3(){
+  if(busy)return;
+  m3.quiz=null;m3.started=false;sync3();
+  const miss=curList().find(it=>it.req&&!m3.checked[it.id]);
+  if(miss){
+    addScore(-5);
+    run(async()=>{
+      setCap(miss.inc.title,'danger');
+      await FX[miss.inc.fx]();
+      showCard('card3',card('danger','사고: '+miss.inc.title,miss.inc.why,'<p class="tip">빠진 준비: '+miss.t+'</p><p class="sub">빠진 항목을 채운 뒤 다시 시작하세요.</p>'),true);
+    });
+    return;
+  }
+  m3.started=true;sync3();
+  const key=m3.scen+m3.method,day=m3.scen==='day',pj=m3.method==='proj';
+  if(!m3.award[key]){m3.award[key]=1;addScore(20);}
+  setCap(day?(pj?'투영판에 비친 태양을 함께 봅니다':'필터를 거친 태양과 흑점이 보입니다'):'달 표면이 또렷하게 보입니다','ok');
+  showCard('card3',card('ok','관측 시작',day
+    ?'준비를 모두 마쳤습니다. 관측하는 동안에도 교사는 망원경 옆을 지키고, 필터와 파인더 캡이 그대로인지 틈틈이 봅니다.'
+    :'준비를 모두 마쳤습니다. 관측이 끝나면 인원을 확인하고, 정한 방법대로 귀가시킵니다.','<p class="sub">개구쟁이를 불러 돌발 상황도 연습해 보세요.</p>'),true);
+}
+function kidGo(){
+  if(busy)return;
+  let pool=VIOL.filter(v=>v.s==='both'||v.s===m3.scen);
+  const p2=pool.filter(v=>v.id!==m3.last);if(p2.length)pool=p2;
+  const v=pool[Math.floor(Math.random()*pool.length)];
+  m3.last=v.id;m3.started=false;m3.quiz=null;
+  sync3();showCard('card3','',false);
+  run(async()=>{
+    setCap('개구쟁이 등장!','info');
+    if(v.fx!=='trip'){showKid(700);await tween(430,t=>kidX(700-155*ease(t)));}
+    setCap(v.cap,'danger');
+    await FX[v.fx]();
+    m3.quiz={v:v,opts:shuffle(v.a),ans:null};
+    renderKidQuiz(true);
+  });
+}
+function renderKidQuiz(focus){
+  const q=m3.quiz;if(!q)return;
+  let h='<div class="card danger"><h3>개구쟁이의 장난</h3><p>'+q.v.cap+'</p><p class="qtext" style="margin:.6rem 0 0">지금 가장 먼저 할 일은?</p><div class="choices">';
+  q.opts.forEach((o,i)=>{
+    let cls='choice';
+    if(q.ans!==null){if(o[1])cls+=' right';else if(i===q.ans)cls+=' wrong';}
+    h+='<button type="button" class="'+cls+'" id="kq-'+i+'" data-act="kq" data-i="'+i+'"'+(q.ans!==null?' disabled':'')+'><span class="num">'+(q.ans===null?(i+1):(o[1]?'O':(i===q.ans?'X':'·')))+'</span><span>'+o[0]+'</span></button>';
+  });
+  h+='</div>';
+  if(q.ans!==null){
+    const o=q.opts[q.ans];
+    h+='<p style="margin-top:.7rem"><b>'+(o[1]?'맞았습니다.':'다시 생각해 봅시다.')+'</b> '+o[2]+'</p><p class="tip">예방하려면 '+q.v.tip+'</p><button type="button" class="btn ghost" id="btnKidBye" data-act="kidbye">개구쟁이 돌려보내기</button>';
+  }
+  h+='</div>';
+  showCard('card3',h,focus);
+}
+
+/* ---------- mode 4: quiz ---------- */
+const QUIZ=[
+ {k:'예방',q:'독일식 적도의에 망원경을 조립하고 분해할 때 알맞은 순서는?',a:['조립은 균형추 먼저, 분해는 경통 먼저','조립은 경통 먼저, 분해는 균형추 먼저','조립과 분해 모두 경통 먼저','순서는 상관없고 빨리 끝내면 된다'],exp:'경통만 달려 있으면 무게가 한쪽으로 쏠려 적경축이 돌아갑니다. 경통은 균형추가 달려 있을 때만 올리고 내립니다.'},
+ {k:'예방',q:'망원경으로 태양을 볼 때 태양 필터는 어디에 씌울까요?',a:['대물렌즈 앞 전체를 덮도록 씌운다','접안렌즈에 돌려 끼운다','천정 미러 안쪽에 넣는다','파인더에만 씌운다'],exp:'빛이 모이기 전에 대물렌즈 앞에서 막아야 합니다. 구경 전체를 덮는 인증 필터를 쓰고 테이프로 한 번 더 고정합니다.'},
+ {k:'예방',q:'접안렌즈에 끼우는 선 필터를 쓰지 않는 까닭은?',a:['모인 햇빛의 열로 필터가 깨질 수 있어서','상이 너무 어두워져서','배율이 낮아져서','초점이 맞지 않아서'],exp:'접안렌즈 쪽은 햇빛이 모이는 자리입니다. 필터가 깨지는 순간 햇빛이 그대로 눈에 들어옵니다.'},
+ {k:'예방',q:'태양을 관측하는 날, 파인더는 어떻게 할까요?',a:['캡을 씌우거나 떼어 낸다','태양을 찾을 때만 잠깐 쓴다','선글라스를 끼고 들여다본다','평소처럼 그대로 둔다'],exp:'파인더도 햇빛을 모으는 작은 망원경입니다. 태양은 망원경 그림자가 가장 작아지는 방향으로 찾습니다.'},
+ {k:'예방',q:'별 지시기(레이저 포인터)를 쓰는 규칙으로 알맞은 것은?',a:['교사만 쓰고 사람·항공기·차량 쪽으로 향하지 않는다','학생들이 돌아가며 별을 가리킨다','지나가는 비행기를 따라가며 비춘다','친구를 부를 때 발밑을 비춘다'],exp:'레이저 빛은 눈을 다치게 하고 조종사와 운전자의 시야를 가립니다. 하늘의 별을 가리킬 때만 교사가 씁니다.'},
+ {k:'예방',q:'밤 관측에서 이동할 때 알맞은 것은?',a:['적색 손전등을 쓰고 정해진 동선으로 걸어서 다닌다','휴대폰 손전등을 가장 밝게 켠다','차례를 놓치지 않게 뛰어서 이동한다','어두우니 망원경을 붙잡고 이동한다'],exp:'밝은 빛은 어둠에 익숙해진 눈을 되돌립니다. 삼각대 다리와 전선에는 야광 테이프를 붙여 둡니다.'},
+ {k:'대처',q:'균형추가 학생 발등에 떨어졌습니다. 가장 먼저 할 일은?',a:['움직이지 않게 하고 발을 고정해 냉찜질하며 보건교사나 119에 연락한다','걸을 수 있는지 걸어 보게 한다','다친 곳을 주물러 준다','관측이 끝날 때까지 앉혀 둔다'],exp:'골절일 수 있습니다. 걷게 하거나 주무르면 더 다칩니다. 그 자리에서 고정하고 도움을 부릅니다.'},
+ {k:'대처',q:'학생이 필터 없는 망원경으로 태양을 봤습니다. 알맞은 대처는?',a:['즉시 관측을 멈추고, 눈을 비비지 않게 하고, 증상이 없어도 안과 진료를 받게 한다','눈이 괜찮다고 하면 계속 관측하게 한다','찬물로 눈을 씻기고 쉬었다가 다시 보게 한다','다음 날에도 아프면 그때 병원에 보낸다'],exp:'증상은 몇 시간 뒤에 나타날 수 있습니다. 지금 괜찮아 보여도 안과에 갑니다.'}
+];
+let qz;
+function newQuiz(){qz={i:0,right:0,ans:null,opts:null,log:[]};loadQ();}
+function loadQ(){if(qz.i<QUIZ.length){qz.opts=shuffle(QUIZ[qz.i].a.map((t,j)=>({t:t,ok:j===0})));qz.ans=null;}}
+function renderQuiz(){
+  if(qz.i>=QUIZ.length){
+    const n=qz.right;
+    let h='<h2>퀴즈 결과</h2><p class="big">'+n+' / '+QUIZ.length+'</p><p class="lead">'+(n===QUIZ.length?'모두 맞혔습니다. 별자리가 완성됐어요.':n>=6?'잘했습니다. 틀린 문제의 해설만 다시 읽어 보세요.':'해설을 읽고 한 번 더 풀어 보세요.')+'</p><ul class="review">';
+    QUIZ.forEach((it,i)=>{h+='<li><span class="mk '+(qz.log[i]?'o':'x')+'">'+(qz.log[i]?'O':'X')+'</span><b>'+it.q+'</b><br>정답: '+it.a[0]+'<br><span class="sub">'+it.exp+'</span></li>';});
+    h+='</ul><div class="acts"><button type="button" class="btn" id="btnRetry" data-act="qretry">다시 풀기</button></div>';
+    panel.innerHTML=h;setCap('맞힌 문제만큼 별이 켜졌습니다',n===QUIZ.length?'ok':'info');return;
+  }
+  const it=QUIZ[qz.i],done=qz.ans!==null;
+  let h='<h2>퀴즈</h2><p class="lead">'+(qz.i+1)+' / '+QUIZ.length+' 문제 <span class="tag">'+it.k+'</span></p><p class="qtext">'+it.q+'</p><div class="choices">';
+  qz.opts.forEach((o,j)=>{
+    let cls='choice';if(done){if(o.ok)cls+=' right';else if(j===qz.ans)cls+=' wrong';}
+    h+='<button type="button" class="'+cls+'" id="qa-'+j+'" data-act="qa" data-j="'+j+'"'+(done?' disabled':'')+'><span class="num">'+(done?(o.ok?'O':(j===qz.ans?'X':'·')):(j+1))+'</span><span>'+o.t+'</span></button>';
+  });
+  h+='</div><div id="card4" class="cardslot" tabindex="-1">';
+  if(done){const ok=qz.opts[qz.ans].ok;h+=card(ok?'ok':'danger',ok?'맞았습니다':'틀렸습니다',it.exp,'<button type="button" class="btn" id="btnNext" data-act="qnext">'+(qz.i===QUIZ.length-1?'결과 보기':'다음 문제')+'</button>');}
+  h+='</div>';
+  panel.innerHTML=h;
+}
+function quizScene(){
+  resetFx();groups({g1:1,g2:1,g3:1,g4:1,g5:1,night:1,qstars:1});
+  for(let i=0;i<8;i++)$('#qs'+i).classList.toggle('lit',!!qz.log[i]);
+}
+
+/* ---------- actions ---------- */
+const ACT={
+  part:b=>selPart(b.dataset.id),
+  opt:b=>{optKind=b.dataset.v;$('#opt-r').setAttribute('aria-pressed',String(optKind==='r'));$('#opt-n').setAttribute('aria-pressed',String(optKind==='n'));$('#optBox').innerHTML=optHtml();},
+  step:b=>pickStep(+b.dataset.id),
+  toDis:()=>{epoch++;busy=false;newAsm('d');resetFx();groups(asmG());renderAsm();setCap('이번에는 분해입니다. 무엇부터 할까요?','info');},
+  asmAgain:()=>{epoch++;busy=false;newAsm('a');resetFx();groups(asmG());renderAsm();setCap('빈 바닥에서 시작합니다','info');},
+  scen:b=>{epoch++;busy=false;newM3(b.dataset.v,'filter');render3();sync3();},
+  meth:b=>{epoch++;busy=false;newM3('day',b.dataset.v);render3();sync3();},
+  start:()=>start3(),
+  kid:()=>kidGo(),
+  kq:b=>{
+    const q=m3.quiz;if(!q||q.ans!==null)return;
+    q.ans=+b.dataset.i;addScore(q.opts[q.ans][1]?10:-3);renderKidQuiz(false);
+    const n=$('#btnKidBye');if(n)n.focus();
+  },
+  kidbye:()=>{if(busy)return;m3.quiz=null;sync3();showCard('card3','',false);setCap('개구쟁이가 대기 구역으로 돌아갔습니다','info');const k=$('#btnKid');if(k)k.focus();},
+  qa:b=>{
+    if(qz.ans!==null)return;
+    qz.ans=+b.dataset.j;const ok=qz.opts[qz.ans].ok;
+    qz.log[qz.i]=ok;if(ok){qz.right++;addScore(10);$('#qs'+qz.i).classList.add('lit');}
+    setCap(ok?'별 하나가 켜졌습니다':'이 별은 아직 꺼져 있습니다',ok?'ok':'danger');
+    renderQuiz();const n=$('#btnNext');if(n)n.focus();
+  },
+  qnext:()=>{qz.i++;loadQ();renderQuiz();if(qz.i<QUIZ.length){setCap('문제를 맞히면 별이 켜집니다','info');const f=$('#qa-0');if(f)f.focus();}else{const r=$('#btnRetry');if(r)r.focus();}},
+  qretry:()=>{newQuiz();quizScene();renderQuiz();setCap('문제를 맞히면 별이 켜집니다','info');}
+};
+panel.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const f=ACT[b.dataset.act];if(f)f(b);});
+panel.addEventListener('change',e=>{const c=e.target;if(c&&c.matches&&c.matches('input[type="checkbox"][data-id]'))chk3(c);});
+
+function setMode(m){
+  epoch++;busy=false;mode=m;document.body.setAttribute('data-mode',m);
+  $$('.tab').forEach(t=>t.setAttribute('aria-pressed',String(t.dataset.mode===m)));
+  $$('[data-part].sel',svg).forEach(el=>el.classList.remove('sel'));
+  if(m==='parts'){renderParts();}
+  else if(m==='asm'){newAsm('a');resetFx();groups(asmG());renderAsm();setCap('빈 바닥에서 시작합니다. 무엇부터 할까요?','info');}
+  else if(m==='obs'){newM3('day','filter');render3();sync3();}
+  else{newQuiz();quizScene();renderQuiz();setCap('문제를 맞히면 별이 켜집니다','info');}
+}
+$$('.tab').forEach(t=>t.addEventListener('click',()=>setMode(t.dataset.mode)));
+
+(function(){
+  const back=$('#btnBack');let framed=true;
+  try{framed=window.self!==window.top;}catch(e){framed=true;}
+  if(framed)back.hidden=true;else back.addEventListener('click',()=>{location.href='index.html';});
+})();
+setMode('parts');
+})();
+</script><script id="m-js">
+function mFsEl(){return document.fullscreenElement||document.webkitFullscreenElement||null;}
+function mLock(){try{var o=screen.orientation;if(o&&o.lock){var p=o.lock("landscape");if(p&&p.catch)p.catch(function(){});}}catch(e){}}
+function mEnter(cb){var el=document.documentElement,rq=el.requestFullscreen||el.webkitRequestFullscreen,fired=false;
+  function fin(){if(fired)return;fired=true;var ok=!!mFsEl();if(ok)mLock();cb(ok);}
+  if(!rq){fired=true;cb(false);return;}
+  try{var p=rq.call(el);if(p&&p.then)p.then(function(){setTimeout(fin,50);},fin);setTimeout(fin,900);}catch(e){fin();}}
+function mExit(){try{var f=document.exitFullscreen||document.webkitExitFullscreen;if(f&&mFsEl())f.call(document);}catch(e){}}
+function mIsMobile(){try{return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(window.matchMedia("(pointer:coarse)").matches&&Math.min(screen.width,screen.height)<700);}catch(e){return false;}}
+
+(function(){
+  var bar=document.querySelector(".bar,.top");if(!bar)return;
+  var back=document.getElementById("home")||document.getElementById("btnBack");
+  var framed=false;try{framed=window.self!==window.top;}catch(e){framed=true;}
+  var hosted=false,on=false;
+  var sc=document.querySelector(".scene");
+  if(sc){var sw=document.createElement("p");sw.className="m-swipe";sw.textContent="← 그림을 옆으로 밀어서 봅니다 →";
+    var host=sc.parentNode.classList.contains("wrap")?sc:sc.parentNode;
+    var box=sc;
+    if(host===sc){var sv=sc.querySelector("svg");box=document.createElement("div");box.className="m-scroll";sc.insertBefore(box,sv);box.appendChild(sv);sc.classList.add("m-noscroll");sc.insertBefore(sw,box.nextSibling);}
+    else host.insertBefore(sw,sc.nextSibling);
+    var cen=function(){if(box.scrollWidth>box.clientWidth+4)box.scrollLeft=(box.scrollWidth-box.clientWidth)/2;};
+    setTimeout(cen,60);window.addEventListener("resize",function(){setTimeout(cen,60);});}
+  (function(){
+    var mq=window.matchMedia("(orientation:landscape) and (max-height:560px)"),root=document.documentElement;
+    var side=document.querySelector(".side")||document.getElementById("panel"),stage=document.querySelector(".stage");
+    var svg=sc&&sc.querySelector("svg"),ov=document.getElementById("ov"),dlg=document.getElementById("dlg");
+    if(!side)return;
+    if(!stage&&sc){stage=sc;root.classList.add("m-panel");}
+    function optics(){var op=side.querySelector(".optics");if(!op){side.classList.remove("m-opt-on");return;}
+      if(side.querySelector(".m-optbtn"))return;
+      var ob=document.createElement("button");ob.type="button";ob.className="m-optbtn";
+      var lab=function(){ob.textContent=side.classList.contains("m-opt-on")?"← 부품 고르기":"빛이 지나가는 길 보기";};lab();
+      ob.onclick=function(){side.classList.toggle("m-opt-on");lab();fit();};
+      var h=side.querySelector("h2");side.insertBefore(ob,h?h.nextSibling:side.firstChild);}
+    var Z0=.92,Z1=1.34,cur=0,first=null,pager=null,busy=false,tm=0;
+    function vis(el){return Array.prototype.filter.call(el.children,function(c){return !c.hidden&&c.offsetParent!==null;});}
+    function setZ(l,z){l.forEach(function(c){c.style.zoom=z;});}
+    function over(el){return el.scrollHeight>el.clientHeight;}
+    function search(test,apply,lo,hi){apply(hi);if(!test())return hi;apply(lo);if(test())return lo;
+      for(var i=0;i<6;i++){var m=(lo+hi)/2;apply(m);if(test())hi=m;else lo=m;}lo=Math.round(lo*985)/1000;apply(lo);return lo;}
+    function quiz(on){
+      var qs=side.querySelectorAll(".q"),card=qs.length?qs[0].closest(".card"):null,show=on&&card&&!card.hidden;
+      root.classList.toggle("m-quiz",!!(show&&stage));
+      if(!qs.length)return;
+      if(qs[0]!==first){first=qs[0];cur=0;}
+      if(cur>=qs.length)cur=qs.length-1;
+      Array.prototype.forEach.call(qs,function(q,i){q.classList.toggle("m-cur",i===cur);});
+      if(!pager||!pager.parentNode){pager=document.createElement("div");pager.className="m-pager";
+        pager.innerHTML="<button type='button'>← 앞 문제</button><span></span><button type='button'>다음 문제 →</button>";
+        pager.firstChild.onclick=function(){cur--;fit();};pager.lastChild.onclick=function(){cur++;fit();};
+        first.parentNode.parentNode.insertBefore(pager,first.parentNode.nextSibling);}
+      var t=(cur+1)+" / "+qs.length;if(pager.children[1].textContent!==t)pager.children[1].textContent=t;
+      pager.firstChild.disabled=cur<=0;pager.lastChild.disabled=cur>=qs.length-1;
+    }
+    function fit(){
+      if(busy)return;busy=true;
+      var on=mq.matches;root.classList.toggle("m-land",on);quiz(on);optics();
+      var gt=document.getElementById("gtoast"),gc=document.getElementById("gasCard"),sp=stage&&stage.querySelector(".spec");
+      if(gt&&sp){if(!gt.m0){gt.m0=gt.parentNode;gt.m1=gt.nextSibling;}
+        if(on&&gt.parentNode!==stage)stage.insertBefore(gt,sp);else if(!on&&gt.parentNode===stage)gt.m0.insertBefore(gt,gt.m1);
+        var gp=document.getElementById("gamePanel");gt.style.display=(on&&gp&&gp.hidden)?"none":"";}
+      if(gc&&sp){if(!gc.m0)gc.m0=gc.parentNode;
+        if(on&&gc.parentNode!==sp)sp.appendChild(gc);else if(!on&&gc.parentNode===sp)gc.m0.appendChild(gc);}
+      if(!on){setZ(Array.prototype.slice.call(side.children),"");if(svg)svg.style.maxHeight="";var c0=document.querySelector(".spec canvas");if(c0)c0.style.maxHeight="";if(dlg)dlg.style.zoom="";root.removeAttribute("data-mz");}
+      else{
+        var h2=side.id==="panel"&&side.querySelector("h2");if(h2)h2.classList.toggle("m-hide",!!side.querySelector(".seg"));
+        var cv=stage&&stage.querySelector(".spec canvas"),fx=(sc&&sc.offsetParent!==null)?svg:(cv&&cv.offsetParent!==null?cv:null);
+        if(cv&&fx!==cv)cv.style.maxHeight="";
+        if(stage&&fx&&stage.offsetParent!==null){
+          fx.style.maxHeight="";var h=fx.getBoundingClientRect().height,room=stage.clientHeight-(stage.scrollHeight-h)-2;
+          fx.style.maxHeight=Math.max(fx===cv?50:130,Math.floor(room))+"px";}
+        var l=vis(side),z=search(function(){return over(side);},function(v){setZ(l,v);},Z0,Z1);
+        root.setAttribute("data-mz",z.toFixed(2)+(over(side)?" over":""));
+        if(ov&&dlg&&!ov.hidden){search(function(){return over(dlg)||dlg.getBoundingClientRect().height>window.innerHeight-8;},function(v){dlg.style.zoom=v;},.72,1.3);}
+      }
+      setTimeout(function(){busy=false;},0);
+    }
+    function later(){clearTimeout(tm);tm=setTimeout(fit,50);}
+    var spec=stage&&stage.querySelector(".spec"),mt=stage&&stage.querySelector(".meters");
+    if(spec&&mt){var sb=document.createElement("button");sb.type="button";sb.className="m-specbtn";sb.textContent="스펙트럼 보기";
+      sb.onclick=function(){var v=stage.classList.toggle("m-spec-on");sb.textContent=v?"장치 보기":"스펙트럼 보기";fit();};mt.appendChild(sb);}
+    var o={subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["hidden","class"]};
+    var mo=new MutationObserver(later);mo.observe(side,o);
+    if(stage)Array.prototype.forEach.call(stage.children,function(c){if(c!==sc&&!c.contains(sc)&&!c.querySelector("svg"))mo.observe(c,o);});
+    if(ov)mo.observe(ov,o);
+    ["gtoast","gasCard"].forEach(function(i){var e=document.getElementById(i);if(e)mo.observe(e,o);});
+    Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(t){t.addEventListener("click",later);});
+    window.addEventListener("resize",later);if(mq.addEventListener)mq.addEventListener("change",later);
+    window.mFit=fit;setTimeout(fit,80);window.addEventListener("load",later);
+  })();
+  var b=document.createElement("button");b.type="button";b.className="m-fs";b.textContent="전체화면";
+  bar.appendChild(b);
+  if(back&&/모음/.test(back.textContent))back.textContent="← 첫 화면";
+  function paint(){b.textContent=on?"전체화면 끝":"전체화면";b.setAttribute("aria-pressed",on?"true":"false");if(hosted&&back)back.hidden=!on;}
+  function post(m){try{window.parent.postMessage(m,"*");}catch(e){}}
+  b.addEventListener("click",function(){
+    if(hosted){post({lab:"fs"});return;}
+    if(mFsEl()){mExit();return;}
+    mEnter(function(ok){if(!ok){b.textContent="이 브라우저는 전체화면을 지원하지 않습니다";setTimeout(paint,2500);}});
+  });
+  if(back&&framed)back.addEventListener("click",function(){if(hosted)post({lab:"home"});});
+  function ch(){if(!hosted){on=!!mFsEl();paint();}}
+  document.addEventListener("fullscreenchange",ch);document.addEventListener("webkitfullscreenchange",ch);
+  window.addEventListener("message",function(e){var d=e.data;if(!d||d.labHost!==1)return;hosted=true;on=!!d.fs;paint();});
+  if(framed)post({lab:"hello"});
+})();
+</script>
+</body>
+</html>

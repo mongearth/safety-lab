@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>전기 회로 안전 실험실</title>
+<meta name="claude:search" content="저항의 직렬·병렬 연결 실험을 화면에서 미리 해 보는 안전 시뮬레이션입니다. 연결은 OFF, 시작은 0 V. 전류계와 전압계 연결, 합선, 저항의 발열, 정리 순서를 단계별로 익히고 개구쟁이 상황과 대처 퀴즈를 풉니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0f1418; --panel:#182028; --panel-2:#1f2a34; --line:#2c3a47;
+  --ink:#e8eef2; --muted:#93a3b0; --accent:#ffb020; --ok:#3ecf8e; --danger:#ff5d5d; --sky:#6fb7ff;
+  --font-display:"Do Hyeon","Malgun Gothic",sans-serif;
+  --font-body:"IBM Plex Sans KR","Malgun Gothic",sans-serif;
+  /* layout: 왼쪽에 실험대와 스펙트럼, 오른쪽에 단계 안내. 좁은 화면에서는 위아래로 쌓는다 */
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.55;display:flex;flex-direction:column}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:10px 18px;border-bottom:1px solid var(--line);background:var(--panel)}
+.bar h1{font-family:var(--font-display);font-weight:400;font-size:24px;margin:0;letter-spacing:.01em}
+.bar h1 span{color:var(--accent)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tab{border:1px solid var(--line);background:transparent;padding:6px 14px;border-radius:4px;color:var(--muted)}
+.tab[aria-selected="true"]{background:var(--accent);color:#1a1300;border-color:var(--accent);font-weight:600}
+.score{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted)}
+.score b{color:var(--ink);font-size:20px;font-family:var(--font-display);font-weight:400}
+.home{border:0;background:none;color:var(--sky);padding:4px 0;text-decoration:underline}
+.wrap{flex:1;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;padding:16px 18px;max-width:1500px;width:100%;margin:0 auto}
+@media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.stage,.side{min-width:0;display:flex;flex-direction:column;gap:12px}
+.scene{position:relative;background:#0a0e11;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.scene svg{display:block;width:100%;height:auto}
+.scene.shake{animation:shake .45s}
+@keyframes shake{0%,100%{transform:none}20%{transform:translate(-6px,2px)}40%{transform:translate(5px,-3px)}60%{transform:translate(-4px,1px)}80%{transform:translate(3px,-1px)}}
+.flash{position:absolute;inset:0;pointer-events:none;opacity:0}
+.flash.go{animation:flash .7s}
+@keyframes flash{0%{opacity:0}12%{opacity:.9}100%{opacity:0}}
+.meters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:520px){.meters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.meter{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:13px;color:var(--muted)}
+.meter b{display:block;font-size:15px;color:var(--ink);font-weight:600}
+.meter.on b{color:var(--accent)} .meter.hot b{color:var(--danger)}
+.track{height:5px;background:var(--line);border-radius:3px;margin-top:5px;overflow:hidden}
+.track i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s linear}
+.meter.hot .track i{background:var(--danger)}
+.spec{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 14px}
+.spec h2,.card h2{font-family:var(--font-display);font-weight:400;font-size:20px;margin:0 0 6px;text-wrap:balance}
+.spec canvas{display:block;width:100%;height:118px;background:#000;border-radius:3px}
+.spec .row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:8px;font-size:14px;color:var(--muted)}
+.spec .row label{display:flex;gap:6px;align-items:center}
+.lines{font-variant-numeric:tabular-nums}
+.lines b{color:var(--ink);font-weight:500}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px}
+.card p{margin:0 0 10px}
+.step-no{font-family:var(--font-display);color:var(--accent);font-size:15px;letter-spacing:.04em}
+.steps{display:flex;gap:4px;margin:0 0 10px;padding:0;list-style:none}
+.steps li{flex:1;height:6px;background:var(--line);border-radius:3px}
+.steps li.done{background:var(--ok)} .steps li.now{background:var(--accent)}
+.checks{display:flex;flex-direction:column;gap:6px;margin:0 0 12px;padding:0;list-style:none}
+.checks label{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--panel-2);cursor:pointer}
+.checks input{margin-top:5px;accent-color:var(--accent);width:16px;height:16px;flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.chip{border:1px solid var(--line);background:var(--panel-2);padding:6px 12px;border-radius:999px;font-size:14px}
+.chip[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:600}
+.chip i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:baseline}
+.btn{border:1px solid var(--accent);background:var(--accent);color:#1a1300;font-weight:700;padding:9px 18px;border-radius:4px}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line);font-weight:500}
+.btn.imp{background:transparent;color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.ctrls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.ctrls .btn{padding:9px 8px}
+.hint{font-size:14px;color:var(--muted)}
+.good{border-left:4px solid var(--ok);padding-left:12px;margin:0 0 12px}
+.toast{font-size:14px;border-left:4px solid var(--accent);background:var(--panel-2);padding:8px 12px;border-radius:0 4px 4px 0;min-height:40px}
+.toast.bad{border-left-color:var(--danger)} .toast.fine{border-left-color:var(--ok)}
+.overlay{position:fixed;inset:0;background:rgba(5,8,10,.78);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.overlay[hidden]{display:none}
+.dialog{background:var(--panel);border:1px solid var(--danger);border-top:6px solid var(--danger);border-radius:6px;max-width:560px;width:100%;padding:18px 20px;max-height:90%;overflow:auto}
+.dialog.calm{border-color:var(--ok)}
+.dialog h2{font-family:var(--font-display);font-weight:400;font-size:26px;margin:0 0 8px;color:var(--danger);text-wrap:balance}
+.dialog.calm h2{color:var(--ok)}
+.dialog h3{font-size:15px;margin:12px 0 4px;color:var(--accent)}
+.dialog p,.dialog li{margin:0 0 6px}
+.dialog ul{margin:0;padding-left:20px}
+.opts{display:flex;flex-direction:column;gap:6px;margin:8px 0 10px}
+.opt{text-align:left;border:1px solid var(--line);background:var(--panel-2);padding:9px 12px;border-radius:4px}
+.opt.right{border-color:var(--ok);color:var(--ok)} .opt.wrong{border-color:var(--danger);color:var(--danger)}
+.qfeed{min-height:24px;font-size:15px}
+.q{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+.q h3{font-size:16px;margin:0 0 6px;font-weight:600}
+footer{padding:8px 18px 14px;color:var(--muted);font-size:12.5px;text-align:center}
+[hidden]{display:none !important}
+@media (prefers-reduced-motion:reduce){.scene.shake,.flash.go{animation:none}.kid{transition:none !important}}
+.kid{transition:transform .5s cubic-bezier(.2,.8,.3,1)}
+.hit{fill:transparent;stroke:transparent;stroke-width:2.5;stroke-dasharray:6 5;cursor:pointer;outline:none}
+.hit:hover,.hit:focus-visible{stroke:#ffb020}
+.hit.want{stroke:#ffb020;animation:want 1.2s ease-in-out infinite}
+@keyframes want{50%{stroke-opacity:.2}}
+@media (prefers-reduced-motion:reduce){.hit.want{animation:none}}
+.todo li{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--panel-2)}
+.todo li::before{content:"○";color:var(--muted);flex:none}
+.todo li.ok{border-color:var(--ok)} .todo li.ok::before{content:"✓";color:var(--ok)}
+
+.s-say{font-size:15px;font-weight:600;fill:#e8eef2;paint-order:stroke;stroke:#0a0e11;stroke-width:4px}
+.s-say.bad{fill:#ff9a9a}.s-say.good{fill:#8ce8bd}
+#acts{margin:0 0 12px}
+.frow{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 10px}
+.frow input[type=range]{flex:1;min-width:140px;accent-color:var(--accent)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0 0 12px;font-variant-numeric:tabular-nums}
+.kv dt{color:var(--muted)}.kv dd{margin:0;font-weight:600}
+.found{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.found li{border-left:4px solid var(--ok);background:var(--panel-2);padding:6px 10px;border-radius:0 4px 4px 0;font-size:14.5px}
+</style><style id="m-css">
+.m-fs{border:1px solid var(--line);background:transparent;color:var(--ink);padding:5px 10px;border-radius:4px;font-size:14px;white-space:nowrap;flex:none}
+@media (max-width:1000px),(pointer:coarse){
+  .scene svg text[font-size="8.5"],.scene svg text[font-size="9"]{font-size:12px}
+  .scene svg text[font-size="10"],.scene svg text[font-size="11"]{font-size:15px}
+  .scene svg text[font-size="12"],.scene svg text[font-size="13"]{font-size:15px}
+  .scene svg text[font-size="14"],.scene svg text[font-size="15"]{font-size:16px}
+  .scene svg .lbl{font-size:17px}.scene svg .s-say{font-size:18px}.o-t{font-size:14px}
+  .scene svg #fxT{font-size:12px}
+  .hint,.toast,.meter{font-size:15px}.meter b{font-size:16px}footer,.foot{font-size:13px}
+}
+@media (pointer:coarse){
+  .chip,.tab,.btn,.opt,.m-fs{min-height:40px}
+  input[type=range]{min-height:34px}
+}
+.m-swipe,.m-specbtn,.m-optbtn{display:none}
+.top .m-fs{margin-left:auto}
+body{counter-reset:mt}.tab::before{counter-increment:mt;content:counter(mt) ". ";opacity:.75}
+@media (orientation:portrait) and (max-width:700px){
+  .scene,.m-scroll{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+  .scene.m-noscroll{overflow:hidden}
+  .scene svg{width:165%;max-width:none;max-height:none;height:auto}
+  .scene .flash{right:auto;width:165%}
+  .m-swipe{display:block;text-align:center;font-size:14px;color:var(--muted);margin:-6px 0 0}
+  .m-noscroll .m-swipe{margin:4px 0}
+  .bar,.top{gap:6px 10px;padding:8px 12px}.bar h1,.top h1{font-size:20px}
+  .wrap{padding:10px 12px;gap:10px}
+}
+@media (orientation:landscape) and (max-height:560px){
+  html,body{height:100%;overflow:hidden}
+  body{font-size:15px;line-height:1.45}
+  .bar,.top{flex-wrap:nowrap;gap:4px 8px;padding:4px 8px;overflow-x:auto;scrollbar-width:none}
+  .bar h1,.top h1{font-size:16px;white-space:nowrap;margin:0}
+  .bar h1 span{display:none}
+  .tabs{flex-wrap:nowrap;flex:none}
+  .tab{padding:4px 9px;font-size:14px;white-space:nowrap;min-height:34px}
+  .score{font-size:13px;white-space:nowrap;flex:none}.score b{font-size:16px}
+  .m-fs,.home,.linkbtn{min-height:34px;padding:3px 8px;font-size:13px;white-space:nowrap;flex:none}
+  .wrap{flex:1 1 0;min-height:0;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px;padding:6px 8px;align-items:stretch}
+  .stage>*,.side>*{flex:none}
+  .wrap>*{min-height:0;overflow-y:auto;overflow-x:hidden;gap:6px;-webkit-overflow-scrolling:touch;padding-bottom:6px}
+  .scene svg{width:auto;max-width:100%;max-height:calc(100vh - 92px);margin:0 auto}
+  .card,.spec{padding:8px 10px}
+  .spec h2,.card h2{font-size:17px}
+  .dialog{padding:12px 14px;max-height:96%}.dialog h2{font-size:20px}
+  footer{display:none}
+  .scene svg text[font-size="8.5"],.scene svg text[font-size="9"]{font-size:13px}
+  .scene svg text[font-size="10"],.scene svg text[font-size="11"],.scene svg text[font-size="12"],.scene svg text[font-size="13"]{font-size:16.5px}
+  .scene svg text[font-size="14"],.scene svg text[font-size="15"]{font-size:17px}
+  .scene svg .lbl{font-size:18px}.scene svg .s-say{font-size:19px}
+  .side .card>p.hint,.side .steps,.spec .hint,.side #stepD{display:none}
+  .wrap{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)}
+  .side .step-no{display:inline;margin-right:8px;font-size:13px}.side #stepT,.side #stepTitle{display:inline;font-size:18px}
+  .side #acts,.side #checks{margin-top:6px}
+  .side .btn{padding:6px 12px;min-height:36px}
+  .card,.spec{padding:6px 10px}
+  .card p{margin:0 0 6px}.card h2,.spec h2{margin:0 0 4px}
+  .opts{gap:4px}.opt{padding:5px 10px;line-height:1.3}
+  .toast{min-height:0;padding:5px 10px;font-size:16px;line-height:1.35}
+  .meters{gap:4px;grid-template-columns:repeat(5,minmax(0,1fr))}.meter{padding:3px 6px;font-size:13px;line-height:1.25}.meter b{font-size:14px}.meter .track{display:none}
+  .m-specbtn{display:block;border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:4px;font-size:14px;font-weight:600;padding:3px 6px;line-height:1.25}
+  .stage:not(.m-spec-on) .spec{display:none}.stage.m-spec-on .scene{display:none}
+  .spec{padding:6px 10px}.spec canvas{width:100%}
+  .side #gamePanel:not([hidden])~#gasCard,.side #stepText,.side #freePanel>p:first-of-type{display:none}
+  .checks li{padding:0}.checks{gap:4px;margin:4px 0}.checks label{padding:5px 10px}
+  .side .toast{font-size:15px;padding:4px 10px}
+  #panel .seg{display:inline-flex;margin:0 8px 6px 0;vertical-align:top}
+  #panel>h2.m-hide{display:none}
+  #panel .chk li{padding-top:2px;padding-bottom:2px}#panel .m-optbtn{vertical-align:middle;margin:0 0 4px}
+  .side #quizPanel>p.hint{display:none}
+  .stage>#gtoast{order:0}.spec>#gasCard{margin-top:6px;border:0;padding:0;background:none}
+  .bar,.top{padding:2px 8px}
+  .m-panel .wrap{grid-template-columns:minmax(0,.66fr) minmax(0,1.34fr)}
+  #panel .lead{display:none}#panel h2{font-size:19px;margin:0 0 4px}
+  #panel .chips{gap:4px}#panel .chk li{padding-top:4px;padding-bottom:4px}
+  .m-optbtn{display:inline-block;border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:4px;font-size:14px;font-weight:600;padding:4px 10px;margin:0 0 6px;min-height:34px}
+  #panel:not(.m-opt-on) .optics{display:none}#panel.m-opt-on .chips,#panel.m-opt-on .chips+div{display:none}
+  .dialog{max-width:780px}
+  .m-quiz .stage{display:none}.m-quiz .wrap{grid-template-columns:minmax(0,1fr)}
+  .m-quiz .q .opts{display:grid;grid-template-columns:1fr 1fr}
+  .m-land .q{display:none;border:0;margin:0;padding:0}.m-land .q.m-cur{display:block}
+  .m-pager button{border:1px solid var(--line);background:var(--panel-2,transparent);color:var(--ink);padding:6px 14px;border-radius:4px;min-height:38px;font-size:15px}
+  .m-pager button:disabled{opacity:.4}.m-pager span{font-weight:600}
+}
+.m-pager{display:none;align-items:center;gap:10px;margin-top:8px}
+@media (orientation:landscape) and (max-height:560px){.m-pager{display:flex}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1>전기 회로 <span>안전 실험실</span></h1>
+  <div class="tabs" role="tablist" aria-label="활동 선택">
+    <button class="tab" role="tab" aria-selected="true" data-mode="game">안전 실험 게임</button>
+    <button class="tab" role="tab" aria-selected="false" data-mode="free">자유 실험</button>
+    <button class="tab" role="tab" aria-selected="false" data-mode="quiz">대처 퀴즈</button>
+  </div>
+  <div class="score">안전 점수 <b id="score">100</b></div>
+  <button class="home" id="home">← 모음으로</button>
+</header>
+<main class="wrap">
+  <section class="stage" aria-label="실험 장면">
+    <div class="scene" id="scene"><svg viewBox="0 0 640 400" role="img" aria-label="직류 전원 장치와 저항 두 개, 전류계, 전압계가 놓인 실험대 그림">
+<rect width="640" height="400" fill="#2d3a45"/>
+<g stroke="#34434f"><line x1="0" y1="110" x2="640" y2="110"/><line x1="0" y1="210" x2="640" y2="210"/></g>
+<g id="stu" transform="translate(592,318) scale(1.5)">
+  <rect x="-17" y="-40" width="34" height="46" rx="9" fill="#3d7bd9"/>
+  <path d="M-17 -30 q-12 10 -10 26" fill="none" stroke="#3d7bd9" stroke-width="9" stroke-linecap="round"/>
+  <path d="M17 -30 q12 10 10 26" fill="none" stroke="#3d7bd9" stroke-width="9" stroke-linecap="round"/>
+  
+  <circle cx="0" cy="-60" r="18" fill="#f1c7a3"/>
+  <path d="M-18 -64 a18 18 0 0 1 36 0 q-10 -10 -18 -4 q-8 -6 -18 4z" fill="#2b2f36"/>
+  
+  <g id="stuEyes" fill="#1b1f24"><circle cx="-6" cy="-60" r="2.2"/><circle cx="6" cy="-60" r="2.2"/></g>
+  <g id="stuX" stroke="#1b1f24" stroke-width="2" stroke-linecap="round" style="display:none"><path d="M-9 -63 l6 6 m0 -6 l-6 6"/><path d="M3 -63 l6 6 m0 -6 l-6 6"/></g>
+  <path id="stuMouth" d="M-6 -56 H6" transform="translate(0,4)" fill="none" stroke="#1b1f24" stroke-width="2" stroke-linecap="round"/>
+</g>
+<text id="stuSay" x="634" y="196" text-anchor="end" class="s-say"></text>
+<rect y="310" width="640" height="90" fill="#4a3b2c"/><rect y="310" width="640" height="6" fill="#5d4a36"/>
+<rect x="214" y="22" width="320" height="262" rx="8" fill="#e9e3d3" stroke="#8a7f66" stroke-width="2"/>
+<text x="374" y="38" text-anchor="middle" font-size="11" fill="#6b624d">회로판</text>
+<rect class="hit" data-act="wire rewire apart" tabindex="0" role="button" aria-label="회로판" x="218" y="26" width="312" height="254" rx="6"/>
+<g transform="translate(22,96)"><rect x="-4" y="-4" width="44" height="52" rx="5" fill="#d7dde1"/><circle cx="10" cy="22" r="4" fill="#3a444c"/><circle cx="26" cy="22" r="4" fill="#3a444c"/></g>
+<text x="40" y="84" text-anchor="middle" font-size="12" fill="#cfd8de">콘센트</text>
+<path d="M52 150 C60 190 50 210 60 232" fill="none" stroke="#11161a" stroke-width="5" stroke-linecap="round"/>
+<g id="plug"><rect x="38" y="128" width="28" height="26" rx="4" fill="#1b2228" stroke="#000"/></g>
+<rect class="hit" data-act="unplug" tabindex="0" role="button" aria-label="플러그" x="14" y="88" width="60" height="74" rx="6"/>
+<rect x="30" y="220" width="160" height="92" rx="6" fill="#48555f" stroke="#1a2026" stroke-width="2"/>
+<text x="110" y="214" text-anchor="middle" font-size="13" font-weight="600" fill="#e6edf2">직류 전원 장치</text>
+<rect x="42" y="230" width="74" height="40" rx="3" fill="#0d1215"/>
+<text id="psV" x="110" y="248" text-anchor="end" font-size="15" font-weight="700" fill="#7be0b0">-- V</text>
+<text id="psI" x="110" y="264" text-anchor="end" font-size="11" fill="#7be0b0"></text>
+<rect x="127" y="236" width="40" height="20" rx="3" fill="#20272d" stroke="#000"/><rect id="swKnob" x="129" y="238" width="18" height="16" rx="2" fill="#8a949c"/>
+<text x="147" y="232" text-anchor="middle" font-size="9" fill="#c5cfd6">스위치</text>
+<rect class="hit" data-act="swoff on off end0" tabindex="0" role="button" aria-label="전원 스위치" x="122" y="224" width="50" height="36" rx="5"/>
+<circle cx="150" cy="286" r="15" fill="#20272d" stroke="#000"/><g id="dialP"><rect x="148.5" y="273" width="3" height="11" fill="#ffb020"/></g>
+<text x="118" y="290" text-anchor="end" font-size="9" fill="#c5cfd6">전압 손잡이</text>
+<circle class="hit" data-act="dial0 up v0" tabindex="0" role="button" aria-label="전압 손잡이" cx="150" cy="286" r="20"/>
+<circle cx="180" cy="240" r="6" fill="#d94f3d" stroke="#000"/><circle cx="180" cy="280" r="6" fill="#30383f" stroke="#000"/>
+<text x="180" y="230" text-anchor="middle" font-size="10" fill="#e6edf2">+</text><text x="180" y="298" text-anchor="middle" font-size="10" fill="#e6edf2">−</text>
+<g id="circ"></g>
+<g id="cup"><path d="M246 300 h30 l-4 44 h-22 z" fill="#bfe3f5" opacity=".85" stroke="#e8eef2"/><ellipse cx="300" cy="350" rx="26" ry="6" fill="#6fb7ff" opacity=".55"/><text x="262" y="366" text-anchor="middle" font-size="11" fill="#cfd8de">물컵</text>
+<rect class="hit" data-act="cup" tabindex="0" role="button" aria-label="물컵" x="238" y="294" width="94" height="66" rx="6"/></g>
+<g id="fxG" style="display:none" transform="translate(374,190)"><path d="M0 -34 L9 -12 L33 -16 L15 2 L30 24 L6 14 L-4 36 L-10 12 L-34 16 L-16 -2 L-28 -24 L-6 -14 Z" fill="#ffb020" stroke="#1a1300" stroke-width="2"/><text id="fxT" y="5" text-anchor="middle" font-size="12" font-weight="700" fill="#1a1300"></text></g>
+</svg><div class="flash" id="flash"></div></div>
+    <div class="toast" id="toast" role="status"></div>
+    
+  </section>
+  <section class="side" aria-label="안내">
+    <div class="card" id="gameCard">
+      <div class="step-no" id="stepNo"></div>
+      <ol class="steps" id="stepBar"></ol>
+      <h2 id="stepT"></h2>
+      <p id="stepD"></p>
+      <p class="hint">할 일을 순서대로 누릅니다. 그림에서 깜박이는 곳을 눌러도 됩니다. 하면 안 되는 일도 섞여 있습니다.</p>
+      <div class="opts" id="acts"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="next">다음 단계</button><button class="btn imp" id="kidBtn">개구쟁이 등장!</button></div>
+    </div>
+    <div class="card" id="freeCard" hidden><h2>자유 실험</h2>
+<p class="hint">수치는 예시 값입니다. 저항 R₁ 10 Ω, R₂ 20 Ω, 저항이 견디는 열 2 W로 잡았습니다.</p>
+<div class="frow"><span>저항 연결</span><button class="chip" data-free="w-s" data-w="s">직렬</button><button class="chip" data-free="w-p" data-w="p">병렬</button></div>
+<div class="frow"><span>전류계</span><button class="chip" data-free="am-s" data-am="s">직렬로 끼움</button><button class="chip" data-free="am-x" data-am="x">병렬로 걺</button></div>
+<div class="frow"><button class="btn" data-free="sw" id="fSw">스위치 켜기</button><button class="btn ghost" data-free="touch">저항 만져 보기</button></div>
+<div class="frow"><label for="fRange">전압</label><input type="range" id="fRange" min="0" max="12" step="0.5" value="0"><b id="fVolt">0.0 V</b></div>
+<dl class="kv"><dt>전체 전류</dt><dd id="fI">0.00 A</dd><dt>R₁ / R₂ 전압</dt><dd id="fV">0.0 V / 0.0 V</dd><dt>R₁ / R₂ 열</dt><dd id="fP">0.00 W / 0.00 W</dd></dl>
+<p class="hint">해 볼 것: 같은 6 V에서 직렬과 병렬의 열을 비교한다. 전압을 2배로 올리면 열이 몇 배가 되는지 본다. 켠 채로 연결을 바꾸어 본다.</p></div>
+    <div class="card" id="quizCard" hidden><h2>대처 퀴즈</h2><div id="quizList"></div><p id="quizRes" style="font-weight:600"></p></div>
+  </section>
+</main>
+<footer>화면 속 실험은 실제 실험을 대신하지 않습니다. 수치는 설명을 위한 예시 값이며, 실제 장치는 제조사 설명서와 학교 안전 규정을 따릅니다. 참고: 중앙교육연수원 원격연수 「고등학교 과학실험 안전교육」, 교육부·한국과학창의재단 「과학실험안전 매뉴얼」.</footer>
+<div class="overlay" id="ov" hidden>
+  <div class="dialog" id="dlg" role="alertdialog" aria-modal="true" aria-labelledby="ovTitle">
+    <h2 id="ovTitle"></h2>
+    <div id="ovBody"></div>
+    <div style="margin-top:14px"><button class="btn" id="ovBtn">확인</button></div>
+  </div>
+</div>
+<script>
+/* 전기 회로(저항의 직렬·병렬 연결) 안전 실험실. 수치는 예시 값이다. */
+var R1=10,R2=20,PLIM=2,ILIM=3;
+function calc(v){
+  var r={I:0,V1:0,V2:0,P1:0,P2:0,over:false};
+  if(!v.plug||!v.on||!v.wired||!v.volt)return r;
+  if(v.am==="x"){r.I=ILIM;r.over=true;return r;}
+  if(v.wired==="s"){r.I=v.volt/(R1+R2);r.V1=r.I*R1;r.V2=r.I*R2;}
+  else{r.V1=r.V2=v.volt;r.I=v.volt/R1+v.volt/R2;}
+  r.P1=r.V1*r.V1/R1;r.P2=r.V2*r.V2/R2;if(r.I>ILIM)r.over=true;
+  return r;
+}
+function res(x,y,name,p){
+  var hot=Math.min(1,p/PLIM);
+  return "<g><rect x='"+x+"' y='"+(y-11)+"' width='64' height='22' rx='4' fill='#c9a15b' stroke='#6b5330'/>"+
+    "<rect x='"+x+"' y='"+(y-11)+"' width='64' height='22' rx='4' fill='#ff3b1f' opacity='"+(hot*0.85).toFixed(2)+"'/>"+
+    "<g fill='#6b5330'><rect x='"+(x+12)+"' y='"+(y-11)+"' width='5' height='22'/><rect x='"+(x+26)+"' y='"+(y-11)+"' width='5' height='22'/><rect x='"+(x+44)+"' y='"+(y-11)+"' width='5' height='22'/></g>"+
+    "<text x='"+(x+32)+"' y='"+(y+28)+"' text-anchor='middle' font-size='12' fill='#2a3138'>"+name+"</text>"+
+    (p>PLIM?"<g fill='none' stroke='#9aa5ad' stroke-width='3' stroke-linecap='round' opacity='.8'><path d='M"+(x+20)+" "+(y-16)+" q-8 -10 0 -20 q8 -10 0 -20'/><path d='M"+(x+42)+" "+(y-16)+" q-8 -10 0 -20 q8 -10 0 -20'/></g>":"")+"</g>";
+}
+function meter(x,y,ch,val,bad){
+  return "<g><circle cx='"+x+"' cy='"+y+"' r='21' fill='"+(bad?"#5a2222":"#f2f5f7")+"' stroke='#2a3138' stroke-width='2'/>"+
+    "<text x='"+x+"' y='"+(y-2)+"' text-anchor='middle' font-size='15' font-weight='700' fill='"+(bad?"#ffb0b0":"#2a3138")+"'>"+ch+"</text>"+
+    "<text x='"+x+"' y='"+(y+13)+"' text-anchor='middle' font-size='10' fill='"+(bad?"#ffb0b0":"#2a3138")+"'>"+val+"</text></g>";
+}
+var FXT={spark:"파직!",smoke:"연기!",burn:"앗 뜨거!",wet:"찌릿!",meter:"퓨즈 끊김",kid:"잠깐!"};
+var PAGE={
+  recap:["연결은 OFF, 시작은 0 V.","전류계는 직렬, 전압계는 병렬. 켜기 전에 선생님께 확인받습니다.","저항은 전류가 흐르면 뜨거워집니다. 필요한 때만 켜고, 손으로 만지지 않습니다.","끝나면 전원 장치를 먼저 끄고 회로를 분리합니다."],
+  init:function(S){S.v={plug:1,on:0,volt:0,wired:"",am:"",vm:0,cup:1,fx:null};},
+  render:function(S){
+    var v=S.v,c=calc(v),w="#d94f3d",k="#30383f",h="";
+    var live=v.on&&v.plug&&v.wired&&v.volt>0;
+    function W(d,col){return "<path d='"+d+"' fill='none' stroke='"+(col||w)+"' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/>";}
+    if(!v.wired){
+      h+=res(270,150,"R₁ 10 Ω",0)+res(390,150,"R₂ 20 Ω",0)+meter(300,230,"A","")+meter(420,230,"V","");
+      h+="<text x='375' y='80' text-anchor='middle' font-size='13' fill='#2a3138'>아직 연결하지 않았습니다</text>";
+    }else{
+      h+=W("M180 240 H200 V90 H250");
+      if(v.am==="s"){h+=W("M250 90 H254")+W("M296 90 H320")+meter(275,90,"A",c.I?c.I.toFixed(2)+" A":"0 A");}else h+=W("M250 90 H320");
+      if(v.wired==="s"){
+        h+=W("M320 90 H330")+res(330,90,"R₁ 10 Ω",c.P1)+W("M394 90 H420")+res(420,90,"R₂ 20 Ω",c.P2)+W("M484 90 H510");
+      }else{
+        h+=W("M320 90 H366")+res(366,90,"R₁ 10 Ω",c.P1)+W("M430 90 H510")+W("M320 90 V180 H366")+res(366,180,"R₂ 20 Ω",c.P2)+W("M430 180 H500 V90");
+        h+="<circle cx='320' cy='90' r='4' fill='"+w+"'/><circle cx='500' cy='90' r='4' fill='"+w+"'/>";
+      }
+      h+=W("M510 90 V270 H200 V280 H180",k);
+      var x1=v.wired==="s"?330:366,x2=x1+64;
+      if(v.vm)h+=W("M"+x1+" 90 V48 H"+(x1+12),"#3d7bd9")+W("M"+x2+" 90 V48 H"+(x2-12),"#3d7bd9")+meter(x1+32,48,"V",c.V1?c.V1.toFixed(1)+" V":"0 V");
+      if(v.am==="x")h+=W("M"+(x1-6)+" 90 V135 H"+(x1+12),"#d9a53d")+W("M"+(x2+6)+" 90 V135 H"+(x2-12),"#d9a53d")+meter(x1+32,135,"A","병렬!",true);
+      if(live)h+="<text x='375' y='262' text-anchor='middle' font-size='12' fill='#2a3138'>전류가 흐르는 중</text>";
+    }
+    $("circ").innerHTML=h;
+    $("psV").textContent=(v.on&&v.plug?v.volt.toFixed(1):"--")+" V";
+    $("psI").textContent=c.over?"과전류":(v.on&&v.plug?c.I.toFixed(2)+" A":"");
+    $("psI").setAttribute("fill",c.over?"#ff5d5d":"#7be0b0");
+    $("swKnob").setAttribute("x",v.on?147:129);$("swKnob").setAttribute("fill",v.on?"#3ecf8e":"#8a949c");
+    $("dialP").setAttribute("transform","rotate("+(-130+(v.volt||0)/12*260)+" 150 286)");
+    $("plug").setAttribute("transform",v.plug?"":"translate(26,34) rotate(24 52 168)");
+    $("cup").style.display=v.cup?"":"none";
+    var f=$("fxG");f.style.display=v.fx?"":"none";if(v.fx)$("fxT").textContent=FXT[v.fx]||"앗!";
+    if($("fI")){$("fI").textContent=c.over?"과전류 (전원 장치 보호 회로 동작)":c.I.toFixed(2)+" A";$("fV").textContent=c.V1.toFixed(1)+" V / "+c.V2.toFixed(1)+" V";
+      $("fP").textContent=c.P1.toFixed(2)+" W / "+c.P2.toFixed(2)+" W";$("fVolt").textContent=(v.volt||0).toFixed(1)+" V";
+      $("fSw").textContent=v.on?"스위치 끄기":"스위치 켜기";
+      Array.prototype.forEach.call(document.querySelectorAll("[data-w]"),function(b){b.setAttribute("aria-pressed",b.getAttribute("data-w")===v.wired?"true":"false");});
+      Array.prototype.forEach.call(document.querySelectorAll("[data-am]"),function(b){b.setAttribute("aria-pressed",b.getAttribute("data-am")===v.am?"true":"false");});}
+  },
+  steps:[
+   {phase:"실험 전",t:"실험대 준비",d:"전기를 다루기 전에 실험대와 전원 장치를 살핍니다.",acts:[
+     {id:"cup",label:"물컵을 실험대 밖으로 치우고 손의 물기를 닦는다",need:1,set:{cup:0},say:"물기는 전기 실험의 가장 큰 적입니다.",stu:"손이 말랐어요"},
+     {id:"lowv",label:"저전압 직류(DC) 전원 장치인지 확인한다",need:1,say:"이 실험에는 저전압 직류 전원 장치를 씁니다."},
+     {id:"swoff",label:"전원 장치 스위치가 꺼져 있는지 확인한다",need:1,say:"스위치는 꺼져 있습니다."},
+     {id:"dial0",label:"전압 조절 손잡이를 0으로 돌려 둔다",need:1,say:"시작은 0 V입니다.",stu:"시작은 0 V"},
+     {id:"t1",label:"빨리 하려고 전원부터 켜 둔다",bad:{t:"연결하다가 불꽃이 튀었습니다",what:"전원을 켜 둔 채 전선을 잇다가 집게끼리 닿아 불꽃이 튀었습니다.",why:"전원이 켜져 있으면 전선 끝이 서로 닿는 순간 합선이 됩니다.",fix:"연결은 OFF. 회로를 다 잇고 확인받은 뒤에 켭니다.",fx:"spark",say:"파직!"}}]},
+   {phase:"실험 전",t:"직렬 회로 연결",d:"전원을 끈 채로 저항 두 개와 계기를 연결합니다.",acts:[
+     {id:"wire",label:"전원을 끈 채 저항 두 개를 직렬로 연결한다",need:1,set:{wired:"s"},say:"저항 두 개가 한 줄로 이어졌습니다."},
+     {id:"am",label:"전류계를 회로 중간에 직렬로 끼운다",need:1,pre:["wire"],set:{am:"s"},say:"전류계는 직렬입니다.",stu:"전류계는 직렬"},
+     {id:"vm",label:"전압계를 저항 양 끝에 병렬로 건다",need:1,pre:["wire"],set:{vm:1},say:"전압계는 병렬입니다.",stu:"전압계는 병렬"},
+     {id:"pol",label:"계기의 (+)단자가 전원 (+)극 쪽인지 확인한다",need:1,pre:["am"],say:"극을 맞추었습니다."},
+     {id:"t2",label:"전류계를 저항 양 끝에 병렬로 건다",bad:{t:"전류계가 망가졌습니다",what:"전류계를 저항에 병렬로 걸고 전원을 켜자 바늘이 끝까지 튀고 퓨즈가 끊어졌습니다.",why:"전류계는 속 저항이 아주 작습니다. 병렬로 걸면 전류가 저항 대신 전류계로 몰려 합선과 같아집니다.",fix:"전류계는 회로를 끊고 그 사이에 직렬로 끼웁니다. 전압계만 병렬로 겁니다.",fx:"meter",say:"바늘이 튀었어요!"}}]},
+   {phase:"실험 전",t:"켜기 전 점검",d:"회로를 다 이었습니다. 켜기 전에 한 번 더 봅니다.",acts:[
+     {id:"trace",label:"(+)극에서 (−)극까지 손가락으로 따라가며 합선이 없는지 본다",need:1,say:"저항을 거치지 않고 바로 이어진 길은 없습니다."},
+     {id:"teacher",label:"선생님께 회로 확인을 받는다",need:1,pre:["trace"],say:"선생님: 좋습니다. 켜도 됩니다.",stu:"확인받았어요"},
+     {id:"t3",label:"확인은 건너뛰고 바로 켠다",bad:{t:"전선이 달아올랐습니다",what:"저항을 건너뛴 전선이 하나 있었습니다. 켜자마자 전선이 뜨거워지고 전원 장치에서 경고음이 났습니다.",why:"합선된 회로에는 큰 전류가 흐릅니다. 스스로 만든 회로의 잘못은 잘 보이지 않습니다.",fix:"회로를 완성하면 교사가 마지막으로 확인합니다. 그 뒤에 켭니다.",fx:"smoke",say:"탄내가 나요!"}}]},
+   {phase:"실험 중",t:"전원을 켜고 측정",d:"확인을 받았습니다. 알리고, 켜고, 천천히 올립니다.",acts:[
+     {id:"call",label:"\"켭니다\" 하고 모둠에 알린다",need:1,say:"모둠 친구들이 회로에서 손을 뗐습니다.",stu:"켭니다!"},
+     {id:"on",label:"스위치를 켠다",need:1,pre:["call"],set:{on:1},say:"켰습니다. 전압은 아직 0 V입니다.",early:{t:"친구가 단자를 잡고 있었습니다",what:"알리지 않고 켜는 순간, 옆 친구가 집게를 고쳐 끼우고 있었습니다.",why:"켜는 사람만 켜는 때를 압니다. 다른 사람은 모릅니다.",fix:"켜기 전에 \"켭니다\" 하고 말하고, 모두 손을 뗀 것을 본 뒤 켭니다.",fx:"wet",say:"깜짝이야!"}},
+     {id:"up",label:"전압을 0에서 천천히 올려 3 V에 맞춘다",need:1,pre:["on"],set:{volt:3},say:"3 V. 전류 0.10 A가 흐릅니다."},
+     {id:"rec",label:"전류계와 전압계 눈금을 읽어 적는다",need:1,pre:["up"],say:"기록했습니다. 다 적었으면 오래 켜 두지 않습니다.",stu:"0.10 A, 1.0 V"},
+     {id:"t4",label:"전압 손잡이를 끝까지 돌려 본다",bad:{t:"저항에서 연기가 났습니다",what:"전압을 끝까지 올리자 저항이 달아오르며 연기가 났습니다.",why:"저항에서 나는 열은 전압의 제곱에 비례합니다. 전압을 4배로 올리면 열은 16배가 됩니다.",fix:"가장 낮은 전압에서 시작해 필요한 만큼만 천천히 올립니다.",fx:"smoke",say:"연기가 나요!"}},
+     {id:"t5",label:"저항이 따뜻한지 손으로 만져 본다",bad:{t:"손끝을 데었습니다",what:"전류가 흐르는 저항을 손끝으로 집었다가 데었습니다.",why:"저항과 니크롬선은 전류가 흐르면 뜨거워집니다. 겉으로는 보이지 않습니다.",fix:"전류가 흐르는 동안에는 만지지 않습니다. 끈 뒤에도 식을 때까지 기다립니다. 데었으면 찬물에 20분 이상 식힙니다.",fx:"burn",say:"앗 뜨거!"}}]},
+   {phase:"실험 중",t:"병렬 회로로 바꾸기",d:"이번에는 저항을 병렬로 바꿉니다. 회로를 바꿀 때가 가장 위험합니다.",acts:[
+     {id:"v0",label:"전압을 0으로 내린다",need:1,set:{volt:0},say:"0 V."},
+     {id:"off",label:"스위치를 끈다",need:1,pre:["v0"],set:{on:0},say:"껐습니다.",stu:"껐어요"},
+     {id:"rewire",label:"저항 두 개를 병렬로 다시 연결한다",need:1,pre:["off"],set:{wired:"p"},say:"병렬로 바꾸었습니다.",early:{t:"전선을 뽑다가 불꽃이 튀었습니다",what:"전원이 켜진 채 전선을 뽑아 옮기다가 집게가 다른 단자에 닿았습니다.",why:"회로를 바꾸는 동안 전선 끝은 어디에든 닿을 수 있습니다.",fix:"연결을 바꿀 때는 전압을 0으로 내리고 스위치를 끈 다음에 합니다.",fx:"spark",say:"파직!"}},
+     {id:"chk2",label:"선생님께 다시 확인받는다",need:1,pre:["rewire"],say:"선생님: 병렬 연결이 맞습니다."},
+     {id:"meas2",label:"\"켭니다\" 알리고 0에서 3 V까지 올려 측정하고 적는다",need:1,pre:["chk2"],set:{on:1,volt:3},say:"병렬에서는 전체 전류가 0.45 A로 늘었습니다. 같은 전압에서도 저항이 더 뜨거워집니다.",stu:"0.45 A"}]},
+   {phase:"실험 후",t:"정리",d:"측정이 끝났습니다. 끄는 것부터 합니다.",acts:[
+     {id:"end0",label:"전압을 0으로 내리고 스위치를 끈다",need:1,set:{volt:0,on:0},say:"전원 장치를 먼저 껐습니다."},
+     {id:"unplug",label:"전원 장치 플러그를 뽑는다",need:1,pre:["end0"],set:{plug:0},say:"플러그를 뽑았습니다."},
+     {id:"cool",label:"저항이 식을 때까지 기다린다",need:1,pre:["end0"],say:"식었습니다."},
+     {id:"apart",label:"집게 머리를 잡고 전선을 하나씩 뽑아 회로를 분리한다",need:1,pre:["end0","cool"],set:{wired:"",am:"",vm:0},say:"분리했습니다.",early:{t:"아직 뜨거웠습니다",what:"끄자마자 저항을 집어 정리하다가 손을 데었습니다. 켠 채 분리했다면 불꽃도 튀었을 것입니다.",why:"전원을 꺼도 저항은 한동안 뜨겁습니다.",fix:"전원 장치를 끄고, 식힌 다음, 회로를 분리합니다.",fx:"burn",say:"앗 뜨거!"}},
+     {id:"batt",label:"건전지를 쓴 모둠은 건전지를 회로에서 빼서 따로 보관한다",need:1,say:"건전지는 회로에서 분리해 보관합니다."},
+     {id:"t6",label:"전선 줄을 한꺼번에 잡아당겨 뽑는다",bad:{t:"전선이 끊어졌습니다",what:"줄을 잡아당기자 집게에서 전선 속이 끊어졌습니다. 다음 반은 이유 없이 회로가 안 됩니다.",why:"겉은 멀쩡해도 속 구리선이 끊어지거나 삐져나옵니다. 삐져나온 구리선은 합선의 원인이 됩니다.",fix:"집게 머리를 잡고 하나씩 뽑습니다. 피복이 벗겨진 전선은 선생님께 알립니다.",pen:5,fx:"spark",say:"뚝!"}}]}
+  ],
+  kids:[
+   {s:"개구쟁이가 전원이 켜진 채로 전선 하나를 뽑아 다른 곳에 꽂으려 합니다.",fx:"spark",opts:[
+     ["어차피 낮은 전압이니 그냥 둔다",0,"낮은 전압이라도 합선되면 전선과 저항이 달아오릅니다."],
+     ["\"멈춰\" 하고 말한 뒤 전압을 0으로 내리고 스위치를 끈 다음 다시 연결하게 한다",1,"연결을 바꿀 때는 먼저 전원을 끕니다."],
+     ["손목을 확 잡아챈다",0,"놀라서 다른 단자를 건드릴 수 있습니다. 먼저 말로 멈추게 합니다."]]},
+   {s:"개구쟁이가 손을 씻고 와서 젖은 손으로 전원 장치 손잡이를 돌리려 합니다.",fx:"wet",opts:[
+     ["손을 완전히 닦고 오게 한다. 실험대의 물기도 함께 닦는다",1,"물이 묻은 손으로는 장비를 다루지 않습니다."],
+     ["저전압이니 괜찮다고 한다",0,"젖은 피부는 전기가 훨씬 잘 통합니다. 습관은 높은 전압 앞에서도 그대로 나옵니다."],
+     ["고무장갑을 끼게 한다",0,"젖은 손 위에 장갑을 끼는 것은 해결이 아닙니다. 물기를 없애는 것이 먼저입니다."]]},
+   {s:"개구쟁이가 \"얼마나 뜨거워지나 보자\"며 전압 손잡이를 끝까지 돌렸습니다. 저항에서 연기가 납니다.",fx:"smoke",opts:[
+     ["저항을 손으로 떼어 낸다",0,"달아오른 저항을 잡으면 화상을 입습니다."],
+     ["물을 뿌린다",0,"전기가 흐르는 회로에 물을 뿌리면 안 됩니다."],
+     ["전원 장치 스위치를 끄고 플러그를 뽑은 뒤 식을 때까지 손대지 않는다",1,"전기를 먼저 끊고, 식힙니다."]]},
+   {s:"개구쟁이가 건전지 양극을 전선 하나로 바로 잇고 \"따뜻해진다\"며 쥐고 있습니다.",fx:"burn",opts:[
+     ["재미있는 실험이라며 다 같이 해 보게 한다",0,"합선입니다. 건전지가 뜨거워지고 새거나 터질 수 있습니다."],
+     ["바로 전선을 떼게 하고, 건전지는 회로에서 분리해 보관한다는 것을 알려 준다",1,"건전지 합선은 화재의 원인입니다."],
+     ["건전지를 주머니에 넣어 두게 한다",0,"주머니 속 열쇠나 동전이 양극을 이으면 같은 일이 생깁니다."]]}
+  ],
+  quiz:[
+   {q:"회로 연결을 바꾸려고 합니다. 가장 먼저 할 일은?",opts:[["전선을 뽑는다",0],["전압을 0으로 내리고 스위치를 끈다",1],["선생님을 부른다",0]],why:"연결은 OFF. 끄고 나서 바꿉니다."},
+   {q:"전류계는 어떻게 연결합니까?",opts:[["저항 양 끝에 병렬로",0],["회로를 끊고 그 사이에 직렬로",1],["전원 장치 양극에 바로",0]],why:"전류계는 직렬, 전압계는 병렬입니다. 전류계를 병렬로 걸면 합선과 같습니다."},
+   {q:"전원을 켤 때 전압은?",opts:[["필요한 전압에 미리 맞춰 놓고 켠다",0],["가장 높게 놓고 켠 뒤 내린다",0],["0에서 켜고 천천히 올린다",1]],why:"시작은 0 V. 잘못 연결했더라도 낮은 전압에서 먼저 드러납니다."},
+   {q:"전압을 2배로 올리면 저항에서 나는 열은?",opts:[["2배",0],["4배",1],["그대로",0]],why:"열은 전압의 제곱에 비례합니다(P = V²/R)."},
+   {q:"같은 전압에서 저항 두 개를 직렬에서 병렬로 바꾸면 전체 전류는?",opts:[["줄어든다",0],["그대로",0],["늘어난다",1]],why:"병렬은 합성 저항이 작아져 전류가 늘어납니다. 저항도 더 뜨거워집니다."},
+   {q:"실험이 끝났습니다. 순서로 맞는 것은?",opts:[["회로 분리 → 전원 끄기",0],["전원 장치 끄기 → 식히기 → 회로 분리",1],["플러그만 뽑고 그대로 둔다",0]],why:"전원 장치를 먼저 끄고, 저항이 식은 뒤 분리합니다."}
+  ],
+  free:{hint:"연결 방법과 전압을 바꾸어 보며 전류와 열이 어떻게 달라지는지 봅니다. 수치는 예시 값입니다.",
+    start:function(S){S.v={plug:1,on:0,volt:0,wired:"s",am:"s",vm:1,cup:0,fx:null};$("fRange").value=0;},
+    hit:function(id,S){
+      var v=S.v;
+      if(id==="w-s"||id==="w-p"){if(v.on){incident({t:"켠 채로 회로를 바꾸었습니다",what:"전원이 켜진 채 전선을 옮기다가 불꽃이 튀었습니다.",why:"회로를 바꾸는 동안 전선 끝은 어디에든 닿을 수 있습니다.",fix:"전압을 0으로 내리고 스위치를 끈 다음 바꿉니다.",fx:"spark",pen:0});return;}v.wired=id==="w-s"?"s":"p";say(v.wired==="s"?"직렬 연결입니다.":"병렬 연결입니다.");}
+      else if(id==="am-s"||id==="am-x"){if(v.on){say("스위치를 끈 다음 바꿉니다.","bad");return;}v.am=id==="am-s"?"s":"x";say(v.am==="s"?"전류계를 직렬로 끼웠습니다.":"전류계를 병렬로 걸었습니다. 켜면 어떻게 될까요?");}
+      else if(id==="sw"||id==="swoff on off end0"){v.on=v.on?0:1;if(v.on&&v.volt>0)say("0 V가 아닌 채로 켰습니다. 시작은 0 V입니다.","bad");else say(v.on?"켰습니다. 전압을 천천히 올려 보세요.":"껐습니다.");}
+      else if(id==="touch"){var c=calc(v),p=Math.max(c.P1,c.P2);
+        if(p>PLIM){incident({t:"손끝을 데었습니다",what:"저항에서 "+p.toFixed(1)+" W의 열이 나고 있었습니다.",why:"저항은 전류가 흐르면 뜨거워집니다. 전압을 올리면 열은 제곱으로 늘어납니다.",fix:"전류가 흐르는 동안에는 만지지 않습니다. 끈 뒤에도 식을 때까지 기다립니다.",fx:"burn",pen:0});return;}
+        say(p>0.3?"따뜻합니다. 더 올리면 델 수 있습니다.":"미지근합니다. 그래도 켜진 회로는 만지지 않는 것이 원칙입니다.");}
+      this.check(S);draw();
+    },
+    check:function(S){var v=S.v,c=calc(v);
+      if(v.am==="x"&&v.on&&v.volt>0){v.on=0;draw();incident({t:"전류계가 망가졌습니다",what:"병렬로 건 전류계로 전류가 몰려 퓨즈가 끊어지고 전원 장치의 보호 회로가 동작했습니다.",why:"전류계는 속 저항이 아주 작아 병렬로 걸면 합선과 같습니다.",fix:"전류계는 직렬로 끼웁니다.",fx:"meter",pen:0});return;}
+      if(Math.max(c.P1,c.P2)>PLIM)say("저항에서 연기가 납니다. 전압을 내리세요.","bad");}
+  }
+};
+window.addEventListener("DOMContentLoaded",function(){
+  $("fRange").addEventListener("input",function(){if(S.mode!=="free")return;S.v.volt=+this.value;if(!S.v.on)say("스위치가 꺼져 있습니다. 손잡이만 돌렸습니다.");else say("전압 "+S.v.volt.toFixed(1)+" V");PAGE.free.check(S);draw();});
+});
+
+/* 공통 엔진: 단계 게임, 개구쟁이, 퀴즈. 페이지마다 PAGE = {steps, kids, quiz, init, render, free} 를 준다. */
+var $=function(id){return document.getElementById(id);};
+var S={mode:"game",step:0,done:{},v:{},score:100,kid:0,busy:false};
+var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches;
+
+function addScore(d){S.score=Math.max(0,Math.min(100,S.score+d));$("score").textContent=S.score;}
+function say(t,cls){var el=$("toast");el.textContent=t;el.className="toast"+(cls?" "+cls:"");}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+
+/* 학생 캐릭터: mood = ok | look | hurt | oh */
+function stu(mood,text){
+  var g=$("stu");if(!g)return;
+  var hurt=mood==="hurt",oh=mood==="oh";
+  $("stuEyes").style.display=hurt?"none":"";$("stuX").style.display=hurt?"":"none";
+  $("stuMouth").setAttribute("d",hurt?"M-7 -52 Q0 -60 7 -52":oh?"M-4 -55 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0":mood==="look"?"M-7 -57 Q0 -50 7 -57":"M-6 -56 H6");
+  var t=$("stuSay");t.textContent=text||"";t.setAttribute("class","s-say"+(hurt?" bad":mood==="look"?" good":""));
+}
+function shake(color){
+  var sc=$("scene");sc.classList.remove("shake");void sc.offsetWidth;sc.classList.add("shake");
+  var f=$("flash");f.style.background=color||"#fff";f.classList.remove("go");void f.offsetWidth;f.classList.add("go");
+}
+function openOv(calm,title,html,btn,cb){
+  $("dlg").className="dialog"+(calm?" calm":"");$("ovTitle").textContent=title;$("ovBody").innerHTML=html;
+  var b=$("ovBtn");b.textContent=btn||"확인";b.hidden=!btn;
+  b.onclick=function(){$("ov").hidden=true;if(cb)cb();};
+  $("ov").hidden=false;if(btn)b.focus();
+}
+function incident(o,cb){
+  var pen=o.pen==null?10:o.pen;addScore(-pen);shake(o.color||"#ff5d5d");stu("hurt",o.say||"앗!");
+  if(o.fx)S.v.fx=o.fx;draw();
+  setTimeout(function(){
+    openOv(false,o.t,"<p>"+esc(o.what)+"</p><h3>왜 이런 일이 생겼나요</h3><p>"+esc(o.why)+"</p><h3>이렇게 합니다</h3><p>"+esc(o.fix)+"</p>"+(pen?"<p class='hint'>안전 점수 −"+pen+"</p>":""),"다시 해 보기",function(){S.v.fx=null;stu("ok","");draw();if(cb)cb();});
+  },reduce?0:500);
+}
+function draw(){PAGE.render(S);}
+
+/* ---------- 단계 게임 ---------- */
+function curActs(){return PAGE.steps[S.step].acts;}
+function findAct(id){var a=curActs();for(var i=0;i<a.length;i++)if(a[i].id===id)return a[i];return null;}
+function doAct(id){
+  if(S.mode!=="game"||!$("ov").hidden)return;
+  var a=findAct(id);
+  if(!a){say("이 단계에서 할 일이 아닙니다. 오른쪽 목록을 보세요.");return;}
+  if(S.done[id]&&!a.bad)return;
+  if(a.bad){incident(a.bad);return;}
+  if(a.pre){for(var i=0;i<a.pre.length;i++)if(!S.done[a.pre[i]]){incident(a.early||{t:"순서가 바뀌었습니다",what:"앞에서 해야 할 일을 건너뛰었습니다.",why:"순서에는 까닭이 있습니다.",fix:"목록을 다시 읽고 먼저 할 일을 찾습니다."});return;}}
+  S.done[id]=true;if(a.set)for(var k in a.set)S.v[k]=a.set[k];
+  stu(a.mood||"look",a.stu||"");say(a.say||"좋습니다.","fine");showStep();draw();
+}
+function pick(attr){var ids=attr.split(" "),f=null;for(var i=0;i<ids.length;i++){var a=findAct(ids[i]);if(a&&!S.done[a.id])return a.id;if(a&&!f)f=a.id;}return f||ids[0];}
+function stepDone(){var a=curActs();for(var i=0;i<a.length;i++)if(a[i].need&&!S.done[a[i].id])return false;return true;}
+function showStep(){
+  var st=PAGE.steps[S.step],n=PAGE.steps.length,h="";
+  $("stepNo").textContent=(S.step+1)+" / "+n+" 단계 · "+st.phase;
+  for(var i=0;i<n;i++)h+="<li class='"+(i<S.step?"done":i===S.step?"now":"")+"'></li>";$("stepBar").innerHTML=h;
+  $("stepT").textContent=st.t;$("stepD").textContent=st.d;
+  h="";st.acts.forEach(function(a){h+="<button class='opt"+(S.done[a.id]?" right":"")+"' data-do='"+a.id+"'>"+(S.done[a.id]?"✓ ":"")+esc(a.label)+"</button>";});
+  $("acts").innerHTML=h;
+  $("next").disabled=!stepDone();$("next").textContent=S.step===n-1?(PAGE.noun||"실험")+" 마치기":"다음 단계";
+  var w=document.querySelectorAll("[data-act]");
+  for(i=0;i<w.length;i++){var a=findAct(pick(w[i].getAttribute("data-act")));w[i].classList.toggle("want",!!(a&&a.need&&!S.done[a.id]));}
+}
+function nextStep(){
+  if(!stepDone())return;
+  if(S.step<PAGE.steps.length-1){S.step++;var st=PAGE.steps[S.step];if(st.enter)for(var k in st.enter)S.v[k]=st.enter[k];stu("ok","");say(st.d);showStep();draw();return;}
+  var g=S.score>=90?"아주 안전하게 마쳤습니다.":S.score>=70?"마쳤습니다. 사고가 났던 대목을 다시 떠올려 보세요.":"마쳤지만 사고가 여러 번 났습니다. 처음부터 다시 해 봅시다.";
+  openOv(true,(PAGE.noun||"실험")+"을 마쳤습니다","<p>안전 점수 <b>"+S.score+"</b>점. "+g+"</p><h3>기억할 것</h3><ul>"+PAGE.recap.map(function(x){return "<li>"+esc(x)+"</li>";}).join("")+"</ul>","처음부터 다시",resetGame);
+}
+function resetGame(){S.step=0;S.done={};S.v={};S.score=100;$("score").textContent=100;PAGE.init(S);var st=PAGE.steps[0];stu("ok","");say(st.d);showStep();draw();}
+
+/* ---------- 개구쟁이 ---------- */
+function kid(){
+  if(!$("ov").hidden)return;
+  var k=PAGE.kids[S.kid%PAGE.kids.length];S.kid++;
+  S.v.fx=k.fx||"kid";shake("#ffb020");stu("oh","어?");draw();
+  var h="<p>"+esc(k.s)+"</p><h3>어떻게 할까요?</h3><div class='opts'>";
+  k.opts.forEach(function(o,i){h+="<button class='opt' data-k='"+i+"'>"+esc(o[0])+"</button>";});
+  h+="</div><div class='qfeed' id='kfeed'></div>";
+  openOv(false,"개구쟁이 등장!",h,null,null);
+  var bs=$("ovBody").querySelectorAll("[data-k]");
+  Array.prototype.forEach.call(bs,function(b){b.onclick=function(){
+    var o=k.opts[+b.getAttribute("data-k")];
+    if(o[1]){b.classList.add("right");addScore(5);$("kfeed").textContent="맞습니다. "+o[2]+" (+5)";
+      Array.prototype.forEach.call(bs,function(x){x.disabled=true;});
+      var ob=$("ovBtn");ob.hidden=false;ob.textContent=(PAGE.noun||"실험")+"으로 돌아가기";ob.onclick=function(){$("ov").hidden=true;S.v.fx=null;stu("ok","");draw();};ob.focus();
+    }else{b.classList.add("wrong");b.disabled=true;addScore(-5);$("kfeed").textContent=o[2]+" (−5) 다시 골라 보세요.";}
+  };});
+}
+
+/* ---------- 퀴즈 ---------- */
+function buildQuiz(){
+  var h="",ok=0,ans=0;
+  PAGE.quiz.forEach(function(q,i){
+    h+="<div class='q'><h3>"+(i+1)+". "+esc(q.q)+"</h3><div class='opts'>";
+    q.opts.forEach(function(o,j){h+="<button class='opt' data-q='"+i+"' data-o='"+j+"'>"+esc(o[0])+"</button>";});
+    h+="</div><div class='qfeed' id='qf"+i+"'></div></div>";
+  });
+  $("quizList").innerHTML=h;$("quizRes").textContent="";
+  Array.prototype.forEach.call($("quizList").querySelectorAll("[data-q]"),function(b){b.onclick=function(){
+    var i=+b.getAttribute("data-q"),q=PAGE.quiz[i],o=q.opts[+b.getAttribute("data-o")];
+    Array.prototype.forEach.call($("quizList").querySelectorAll("[data-q='"+i+"']"),function(x,j){x.disabled=true;if(q.opts[j][1])x.classList.add("right");});
+    if(o[1])ok++;else b.classList.add("wrong");ans++;
+    $("qf"+i).textContent=(o[1]?"맞습니다. ":"아닙니다. ")+q.why;
+    if(ans===PAGE.quiz.length)$("quizRes").textContent=PAGE.quiz.length+"문제 가운데 "+ok+"문제를 맞혔습니다.";
+  };});
+}
+
+/* ---------- 모드 ---------- */
+function setMode(m){
+  S.mode=m;
+  Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(t){t.setAttribute("aria-selected",t.getAttribute("data-mode")===m?"true":"false");});
+  $("gameCard").hidden=m!=="game";$("freeCard").hidden=m!=="free";$("quizCard").hidden=m!=="quiz";
+  S.v.fx=null;
+  Array.prototype.forEach.call(document.querySelectorAll(".want"),function(x){x.classList.remove("want");});
+  if(m==="game"){resetGame();}
+  if(m==="free"){S.v={};PAGE.init(S);PAGE.free.start(S);stu("ok","");say(PAGE.free.hint);draw();}
+  if(m==="quiz"){S.v={};PAGE.init(S);buildQuiz();stu("ok","");say((PAGE.noun||"실험")+"이 끝난 뒤 마무리로 풀어 봅니다.");draw();}
+}
+document.addEventListener("click",function(e){
+  var t=e.target.closest?e.target.closest("[data-do],[data-act],[data-free]"):null;if(!t)return;
+  if(t.hasAttribute("data-do"))doAct(t.getAttribute("data-do"));
+  else if(t.hasAttribute("data-act")){if(S.mode==="game")doAct(pick(t.getAttribute("data-act")));else if(S.mode==="free"&&PAGE.free.hit)PAGE.free.hit(t.getAttribute("data-act"),S);}
+  else if(S.mode==="free")PAGE.free.hit(t.getAttribute("data-free"),S);
+});
+document.addEventListener("keydown",function(e){
+  if((e.key==="Enter"||e.key===" ")&&e.target.classList&&e.target.classList.contains("hit")){e.preventDefault();e.target.dispatchEvent(new MouseEvent("click",{bubbles:true}));}
+});
+Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(t){t.addEventListener("click",function(){setMode(t.getAttribute("data-mode"));});});
+$("next").addEventListener("click",nextStep);
+$("kidBtn").addEventListener("click",kid);
+var framed=false;try{framed=window.self!==window.top;}catch(e){framed=true;}
+if(framed)$("home").hidden=true;else $("home").addEventListener("click",function(){location.href="index.html";});
+setMode("game");
+
+</script><script id="m-js">
+function mFsEl(){return document.fullscreenElement||document.webkitFullscreenElement||null;}
+function mLock(){try{var o=screen.orientation;if(o&&o.lock){var p=o.lock("landscape");if(p&&p.catch)p.catch(function(){});}}catch(e){}}
+function mEnter(cb){var el=document.documentElement,rq=el.requestFullscreen||el.webkitRequestFullscreen,fired=false;
+  function fin(){if(fired)return;fired=true;var ok=!!mFsEl();if(ok)mLock();cb(ok);}
+  if(!rq){fired=true;cb(false);return;}
+  try{var p=rq.call(el);if(p&&p.then)p.then(function(){setTimeout(fin,50);},fin);setTimeout(fin,900);}catch(e){fin();}}
+function mExit(){try{var f=document.exitFullscreen||document.webkitExitFullscreen;if(f&&mFsEl())f.call(document);}catch(e){}}
+function mIsMobile(){try{return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(window.matchMedia("(pointer:coarse)").matches&&Math.min(screen.width,screen.height)<700);}catch(e){return false;}}
+
+(function(){
+  var bar=document.querySelector(".bar,.top");if(!bar)return;
+  var back=document.getElementById("home")||document.getElementById("btnBack");
+  var framed=false;try{framed=window.self!==window.top;}catch(e){framed=true;}
+  var hosted=false,on=false;
+  var sc=document.querySelector(".scene");
+  if(sc){var sw=document.createElement("p");sw.className="m-swipe";sw.textContent="← 그림을 옆으로 밀어서 봅니다 →";
+    var host=sc.parentNode.classList.contains("wrap")?sc:sc.parentNode;
+    var box=sc;
+    if(host===sc){var sv=sc.querySelector("svg");box=document.createElement("div");box.className="m-scroll";sc.insertBefore(box,sv);box.appendChild(sv);sc.classList.add("m-noscroll");sc.insertBefore(sw,box.nextSibling);}
+    else host.insertBefore(sw,sc.nextSibling);
+    var cen=function(){if(box.scrollWidth>box.clientWidth+4)box.scrollLeft=(box.scrollWidth-box.clientWidth)/2;};
+    setTimeout(cen,60);window.addEventListener("resize",function(){setTimeout(cen,60);});}
+  (function(){
+    var mq=window.matchMedia("(orientation:landscape) and (max-height:560px)"),root=document.documentElement;
+    var side=document.querySelector(".side")||document.getElementById("panel"),stage=document.querySelector(".stage");
+    var svg=sc&&sc.querySelector("svg"),ov=document.getElementById("ov"),dlg=document.getElementById("dlg");
+    if(!side)return;
+    if(!stage&&sc){stage=sc;root.classList.add("m-panel");}
+    function optics(){var op=side.querySelector(".optics");if(!op){side.classList.remove("m-opt-on");return;}
+      if(side.querySelector(".m-optbtn"))return;
+      var ob=document.createElement("button");ob.type="button";ob.className="m-optbtn";
+      var lab=function(){ob.textContent=side.classList.contains("m-opt-on")?"← 부품 고르기":"빛이 지나가는 길 보기";};lab();
+      ob.onclick=function(){side.classList.toggle("m-opt-on");lab();fit();};
+      var h=side.querySelector("h2");side.insertBefore(ob,h?h.nextSibling:side.firstChild);}
+    var Z0=.92,Z1=1.34,cur=0,first=null,pager=null,busy=false,tm=0;
+    function vis(el){return Array.prototype.filter.call(el.children,function(c){return !c.hidden&&c.offsetParent!==null;});}
+    function setZ(l,z){l.forEach(function(c){c.style.zoom=z;});}
+    function over(el){return el.scrollHeight>el.clientHeight;}
+    function search(test,apply,lo,hi){apply(hi);if(!test())return hi;apply(lo);if(test())return lo;
+      for(var i=0;i<6;i++){var m=(lo+hi)/2;apply(m);if(test())hi=m;else lo=m;}lo=Math.round(lo*985)/1000;apply(lo);return lo;}
+    function quiz(on){
+      var qs=side.querySelectorAll(".q"),card=qs.length?qs[0].closest(".card"):null,show=on&&card&&!card.hidden;
+      root.classList.toggle("m-quiz",!!(show&&stage));
+      if(!qs.length)return;
+      if(qs[0]!==first){first=qs[0];cur=0;}
+      if(cur>=qs.length)cur=qs.length-1;
+      Array.prototype.forEach.call(qs,function(q,i){q.classList.toggle("m-cur",i===cur);});
+      if(!pager||!pager.parentNode){pager=document.createElement("div");pager.className="m-pager";
+        pager.innerHTML="<button type='button'>← 앞 문제</button><span></span><button type='button'>다음 문제 →</button>";
+        pager.firstChild.onclick=function(){cur--;fit();};pager.lastChild.onclick=function(){cur++;fit();};
+        first.parentNode.parentNode.insertBefore(pager,first.parentNode.nextSibling);}
+      var t=(cur+1)+" / "+qs.length;if(pager.children[1].textContent!==t)pager.children[1].textContent=t;
+      pager.firstChild.disabled=cur<=0;pager.lastChild.disabled=cur>=qs.length-1;
+    }
+    function fit(){
+      if(busy)return;busy=true;
+      var on=mq.matches;root.classList.toggle("m-land",on);quiz(on);optics();
+      var gt=document.getElementById("gtoast"),gc=document.getElementById("gasCard"),sp=stage&&stage.querySelector(".spec");
+      if(gt&&sp){if(!gt.m0){gt.m0=gt.parentNode;gt.m1=gt.nextSibling;}
+        if(on&&gt.parentNode!==stage)stage.insertBefore(gt,sp);else if(!on&&gt.parentNode===stage)gt.m0.insertBefore(gt,gt.m1);
+        var gp=document.getElementById("gamePanel");gt.style.display=(on&&gp&&gp.hidden)?"none":"";}
+      if(gc&&sp){if(!gc.m0)gc.m0=gc.parentNode;
+        if(on&&gc.parentNode!==sp)sp.appendChild(gc);else if(!on&&gc.parentNode===sp)gc.m0.appendChild(gc);}
+      if(!on){setZ(Array.prototype.slice.call(side.children),"");if(svg)svg.style.maxHeight="";var c0=document.querySelector(".spec canvas");if(c0)c0.style.maxHeight="";if(dlg)dlg.style.zoom="";root.removeAttribute("data-mz");}
+      else{
+        var h2=side.id==="panel"&&side.querySelector("h2");if(h2)h2.classList.toggle("m-hide",!!side.querySelector(".seg"));
+        var cv=stage&&stage.querySelector(".spec canvas"),fx=(sc&&sc.offsetParent!==null)?svg:(cv&&cv.offsetParent!==null?cv:null);
+        if(cv&&fx!==cv)cv.style.maxHeight="";
+        if(stage&&fx&&stage.offsetParent!==null){
+          fx.style.maxHeight="";var h=fx.getBoundingClientRect().height,room=stage.clientHeight-(stage.scrollHeight-h)-2;
+          fx.style.maxHeight=Math.max(fx===cv?50:130,Math.floor(room))+"px";}
+        var l=vis(side),z=search(function(){return over(side);},function(v){setZ(l,v);},Z0,Z1);
+        root.setAttribute("data-mz",z.toFixed(2)+(over(side)?" over":""));
+        if(ov&&dlg&&!ov.hidden){search(function(){return over(dlg)||dlg.getBoundingClientRect().height>window.innerHeight-8;},function(v){dlg.style.zoom=v;},.72,1.3);}
+      }
+      setTimeout(function(){busy=false;},0);
+    }
+    function later(){clearTimeout(tm);tm=setTimeout(fit,50);}
+    var spec=stage&&stage.querySelector(".spec"),mt=stage&&stage.querySelector(".meters");
+    if(spec&&mt){var sb=document.createElement("button");sb.type="button";sb.className="m-specbtn";sb.textContent="스펙트럼 보기";
+      sb.onclick=function(){var v=stage.classList.toggle("m-spec-on");sb.textContent=v?"장치 보기":"스펙트럼 보기";fit();};mt.appendChild(sb);}
+    var o={subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["hidden","class"]};
+    var mo=new MutationObserver(later);mo.observe(side,o);
+    if(stage)Array.prototype.forEach.call(stage.children,function(c){if(c!==sc&&!c.contains(sc)&&!c.querySelector("svg"))mo.observe(c,o);});
+    if(ov)mo.observe(ov,o);
+    ["gtoast","gasCard"].forEach(function(i){var e=document.getElementById(i);if(e)mo.observe(e,o);});
+    Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(t){t.addEventListener("click",later);});
+    window.addEventListener("resize",later);if(mq.addEventListener)mq.addEventListener("change",later);
+    window.mFit=fit;setTimeout(fit,80);window.addEventListener("load",later);
+  })();
+  var b=document.createElement("button");b.type="button";b.className="m-fs";b.textContent="전체화면";
+  bar.appendChild(b);
+  if(back&&/모음/.test(back.textContent))back.textContent="← 첫 화면";
+  function paint(){b.textContent=on?"전체화면 끝":"전체화면";b.setAttribute("aria-pressed",on?"true":"false");if(hosted&&back)back.hidden=!on;}
+  function post(m){try{window.parent.postMessage(m,"*");}catch(e){}}
+  b.addEventListener("click",function(){
+    if(hosted){post({lab:"fs"});return;}
+    if(mFsEl()){mExit();return;}
+    mEnter(function(ok){if(!ok){b.textContent="이 브라우저는 전체화면을 지원하지 않습니다";setTimeout(paint,2500);}});
+  });
+  if(back&&framed)back.addEventListener("click",function(){if(hosted)post({lab:"home"});});
+  function ch(){if(!hosted){on=!!mFsEl();paint();}}
+  document.addEventListener("fullscreenchange",ch);document.addEventListener("webkitfullscreenchange",ch);
+  window.addEventListener("message",function(e){var d=e.data;if(!d||d.labHost!==1)return;hosted=true;on=!!d.fs;paint();});
+  if(framed)post({lab:"hello"});
+})();
+</script>
+</body>
+</html>

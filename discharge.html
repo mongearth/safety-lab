@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>기체 방전관 안전 실험실</title>
+<meta name="claude:search" content="기체 방전관(스펙트럼관) 실험을 화면에서 미리 해 보는 안전 시뮬레이션입니다. 기체를 골라 전원을 켜면 기체마다 다른 빛이 나고, 분광기를 대면 방출선 스펙트럼이 나타납니다. 단계마다 안전 수칙을 지켜야 다음으로 넘어가며, 개구쟁이 학생이 사고를 내면 대처 방법을 퀴즈로 풉니다. 어두운 실험실 화면의 과학 수업용 가상 실험입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0f1418; --panel:#182028; --panel-2:#1f2a34; --line:#2c3a47;
+  --ink:#e8eef2; --muted:#93a3b0; --accent:#ffb020; --ok:#3ecf8e; --danger:#ff5d5d; --sky:#6fb7ff;
+  --font-display:"Do Hyeon","Malgun Gothic",sans-serif;
+  --font-body:"IBM Plex Sans KR","Malgun Gothic",sans-serif;
+  /* layout: 왼쪽에 실험대와 스펙트럼, 오른쪽에 단계 안내. 좁은 화면에서는 위아래로 쌓는다 */
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.55;display:flex;flex-direction:column}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:10px 18px;border-bottom:1px solid var(--line);background:var(--panel)}
+.bar h1{font-family:var(--font-display);font-weight:400;font-size:24px;margin:0;letter-spacing:.01em}
+.bar h1 span{color:var(--accent)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tab{border:1px solid var(--line);background:transparent;padding:6px 14px;border-radius:4px;color:var(--muted)}
+.tab[aria-selected="true"]{background:var(--accent);color:#1a1300;border-color:var(--accent);font-weight:600}
+.score{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted)}
+.score b{color:var(--ink);font-size:20px;font-family:var(--font-display);font-weight:400}
+.home{border:0;background:none;color:var(--sky);padding:4px 0;text-decoration:underline}
+.wrap{flex:1;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;padding:16px 18px;max-width:1500px;width:100%;margin:0 auto}
+@media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.stage,.side{min-width:0;display:flex;flex-direction:column;gap:12px}
+.scene{position:relative;background:#0a0e11;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.scene svg{display:block;width:100%;height:auto}
+.scene.shake{animation:shake .45s}
+@keyframes shake{0%,100%{transform:none}20%{transform:translate(-6px,2px)}40%{transform:translate(5px,-3px)}60%{transform:translate(-4px,1px)}80%{transform:translate(3px,-1px)}}
+.flash{position:absolute;inset:0;pointer-events:none;opacity:0}
+.flash.go{animation:flash .7s}
+@keyframes flash{0%{opacity:0}12%{opacity:.9}100%{opacity:0}}
+.meters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:520px){.meters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.meter{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:13px;color:var(--muted)}
+.meter b{display:block;font-size:15px;color:var(--ink);font-weight:600}
+.meter.on b{color:var(--accent)} .meter.hot b{color:var(--danger)}
+.track{height:5px;background:var(--line);border-radius:3px;margin-top:5px;overflow:hidden}
+.track i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s linear}
+.meter.hot .track i{background:var(--danger)}
+.spec{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 14px}
+.spec h2,.card h2{font-family:var(--font-display);font-weight:400;font-size:20px;margin:0 0 6px;text-wrap:balance}
+.spec canvas{display:block;width:100%;height:118px;background:#000;border-radius:3px}
+.spec .row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:8px;font-size:14px;color:var(--muted)}
+.spec .row label{display:flex;gap:6px;align-items:center}
+.lines{font-variant-numeric:tabular-nums}
+.lines b{color:var(--ink);font-weight:500}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px}
+.card p{margin:0 0 10px}
+.step-no{font-family:var(--font-display);color:var(--accent);font-size:15px;letter-spacing:.04em}
+.steps{display:flex;gap:4px;margin:0 0 10px;padding:0;list-style:none}
+.steps li{flex:1;height:6px;background:var(--line);border-radius:3px}
+.steps li.done{background:var(--ok)} .steps li.now{background:var(--accent)}
+.checks{display:flex;flex-direction:column;gap:6px;margin:0 0 12px;padding:0;list-style:none}
+.checks label{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--panel-2);cursor:pointer}
+.checks input{margin-top:5px;accent-color:var(--accent);width:16px;height:16px;flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.chip{border:1px solid var(--line);background:var(--panel-2);padding:6px 12px;border-radius:999px;font-size:14px}
+.chip[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:600}
+.chip i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:baseline}
+.btn{border:1px solid var(--accent);background:var(--accent);color:#1a1300;font-weight:700;padding:9px 18px;border-radius:4px}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line);font-weight:500}
+.btn.imp{background:transparent;color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.ctrls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.ctrls .btn{padding:9px 8px}
+.hint{font-size:14px;color:var(--muted)}
+.good{border-left:4px solid var(--ok);padding-left:12px;margin:0 0 12px}
+.toast{font-size:14px;border-left:4px solid var(--accent);background:var(--panel-2);padding:8px 12px;border-radius:0 4px 4px 0;min-height:40px}
+.toast.bad{border-left-color:var(--danger)} .toast.fine{border-left-color:var(--ok)}
+.overlay{position:fixed;inset:0;background:rgba(5,8,10,.78);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.overlay[hidden]{display:none}
+.dialog{background:var(--panel);border:1px solid var(--danger);border-top:6px solid var(--danger);border-radius:6px;max-width:560px;width:100%;padding:18px 20px;max-height:90%;overflow:auto}
+.dialog.calm{border-color:var(--ok)}
+.dialog h2{font-family:var(--font-display);font-weight:400;font-size:26px;margin:0 0 8px;color:var(--danger);text-wrap:balance}
+.dialog.calm h2{color:var(--ok)}
+.dialog h3{font-size:15px;margin:12px 0 4px;color:var(--accent)}
+.dialog p,.dialog li{margin:0 0 6px}
+.dialog ul{margin:0;padding-left:20px}
+.opts{display:flex;flex-direction:column;gap:6px;margin:8px 0 10px}
+.opt{text-align:left;border:1px solid var(--line);background:var(--panel-2);padding:9px 12px;border-radius:4px}
+.opt.right{border-color:var(--ok);color:var(--ok)} .opt.wrong{border-color:var(--danger);color:var(--danger)}
+.qfeed{min-height:24px;font-size:15px}
+.q{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+.q h3{font-size:16px;margin:0 0 6px;font-weight:600}
+footer{padding:8px 18px 14px;color:var(--muted);font-size:12.5px;text-align:center}
+[hidden]{display:none !important}
+@media (prefers-reduced-motion:reduce){.scene.shake,.flash.go{animation:none}.kid{transition:none !important}}
+.kid{transition:transform .5s cubic-bezier(.2,.8,.3,1)}
+.hit{fill:transparent;stroke:transparent;stroke-width:2.5;stroke-dasharray:6 5;cursor:pointer;outline:none}
+.hit:hover,.hit:focus-visible{stroke:#ffb020}
+.hit.want{stroke:#ffb020;animation:want 1.2s ease-in-out infinite}
+@keyframes want{50%{stroke-opacity:.2}}
+@media (prefers-reduced-motion:reduce){.hit.want{animation:none}}
+.todo li{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--panel-2)}
+.todo li::before{content:"○";color:var(--muted);flex:none}
+.todo li.ok{border-color:var(--ok)} .todo li.ok::before{content:"✓";color:var(--ok)}
+</style><style id="m-css">
+.m-fs{border:1px solid var(--line);background:transparent;color:var(--ink);padding:5px 10px;border-radius:4px;font-size:14px;white-space:nowrap;flex:none}
+@media (max-width:1000px),(pointer:coarse){
+  .scene svg text[font-size="8.5"],.scene svg text[font-size="9"]{font-size:12px}
+  .scene svg text[font-size="10"],.scene svg text[font-size="11"]{font-size:15px}
+  .scene svg text[font-size="12"],.scene svg text[font-size="13"]{font-size:15px}
+  .scene svg text[font-size="14"],.scene svg text[font-size="15"]{font-size:16px}
+  .scene svg .lbl{font-size:17px}.scene svg .s-say{font-size:18px}.o-t{font-size:14px}
+  .scene svg #fxT{font-size:12px}
+  .hint,.toast,.meter{font-size:15px}.meter b{font-size:16px}footer,.foot{font-size:13px}
+}
+@media (pointer:coarse){
+  .chip,.tab,.btn,.opt,.m-fs{min-height:40px}
+  input[type=range]{min-height:34px}
+}
+.m-swipe,.m-specbtn,.m-optbtn{display:none}
+.top .m-fs{margin-left:auto}
+body{counter-reset:mt}.tab::before{counter-increment:mt;content:counter(mt) ". ";opacity:.75}
+@media (orientation:portrait) and (max-width:700px){
+  .scene,.m-scroll{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+  .scene.m-noscroll{overflow:hidden}
+  .scene svg{width:165%;max-width:none;max-height:none;height:auto}
+  .scene .flash{right:auto;width:165%}
+  .m-swipe{display:block;text-align:center;font-size:14px;color:var(--muted);margin:-6px 0 0}
+  .m-noscroll .m-swipe{margin:4px 0}
+  .bar,.top{gap:6px 10px;padding:8px 12px}.bar h1,.top h1{font-size:20px}
+  .wrap{padding:10px 12px;gap:10px}
+}
+@media (orientation:landscape) and (max-height:560px){
+  html,body{height:100%;overflow:hidden}
+  body{font-size:15px;line-height:1.45}
+  .bar,.top{flex-wrap:nowrap;gap:4px 8px;padding:4px 8px;overflow-x:auto;scrollbar-width:none}
+  .bar h1,.top h1{font-size:16px;white-space:nowrap;margin:0}
+  .bar h1 span{display:none}
+  .tabs{flex-wrap:nowrap;flex:none}
+  .tab{padding:4px 9px;font-size:14px;white-space:nowrap;min-height:34px}
+  .score{font-size:13px;white-space:nowrap;flex:none}.score b{font-size:16px}
+  .m-fs,.home,.linkbtn{min-height:34px;padding:3px 8px;font-size:13px;white-space:nowrap;flex:none}
+  .wrap{flex:1 1 0;min-height:0;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px;padding:6px 8px;align-items:stretch}
+  .stage>*,.side>*{flex:none}
+  .wrap>*{min-height:0;overflow-y:auto;overflow-x:hidden;gap:6px;-webkit-overflow-scrolling:touch;padding-bottom:6px}
+  .scene svg{width:auto;max-width:100%;max-height:calc(100vh - 92px);margin:0 auto}
+  .card,.spec{padding:8px 10px}
+  .spec h2,.card h2{font-size:17px}
+  .dialog{padding:12px 14px;max-height:96%}.dialog h2{font-size:20px}
+  footer{display:none}
+  .scene svg text[font-size="8.5"],.scene svg text[font-size="9"]{font-size:13px}
+  .scene svg text[font-size="10"],.scene svg text[font-size="11"],.scene svg text[font-size="12"],.scene svg text[font-size="13"]{font-size:16.5px}
+  .scene svg text[font-size="14"],.scene svg text[font-size="15"]{font-size:17px}
+  .scene svg .lbl{font-size:18px}.scene svg .s-say{font-size:19px}
+  .side .card>p.hint,.side .steps,.spec .hint,.side #stepD{display:none}
+  .wrap{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)}
+  .side .step-no{display:inline;margin-right:8px;font-size:13px}.side #stepT,.side #stepTitle{display:inline;font-size:18px}
+  .side #acts,.side #checks{margin-top:6px}
+  .side .btn{padding:6px 12px;min-height:36px}
+  .card,.spec{padding:6px 10px}
+  .card p{margin:0 0 6px}.card h2,.spec h2{margin:0 0 4px}
+  .opts{gap:4px}.opt{padding:5px 10px;line-height:1.3}
+  .toast{min-height:0;padding:5px 10px;font-size:16px;line-height:1.35}
+  .meters{gap:4px;grid-template-columns:repeat(5,minmax(0,1fr))}.meter{padding:3px 6px;font-size:13px;line-height:1.25}.meter b{font-size:14px}.meter .track{display:none}
+  .m-specbtn{display:block;border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:4px;font-size:14px;font-weight:600;padding:3px 6px;line-height:1.25}
+  .stage:not(.m-spec-on) .spec{display:none}.stage.m-spec-on .scene{display:none}
+  .spec{padding:6px 10px}.spec canvas{width:100%}
+  .side #gamePanel:not([hidden])~#gasCard,.side #stepText,.side #freePanel>p:first-of-type{display:none}
+  .checks li{padding:0}.checks{gap:4px;margin:4px 0}.checks label{padding:5px 10px}
+  .side .toast{font-size:15px;padding:4px 10px}
+  #panel .seg{display:inline-flex;margin:0 8px 6px 0;vertical-align:top}
+  #panel>h2.m-hide{display:none}
+  #panel .chk li{padding-top:2px;padding-bottom:2px}#panel .m-optbtn{vertical-align:middle;margin:0 0 4px}
+  .side #quizPanel>p.hint{display:none}
+  .stage>#gtoast{order:0}.spec>#gasCard{margin-top:6px;border:0;padding:0;background:none}
+  .bar,.top{padding:2px 8px}
+  .m-panel .wrap{grid-template-columns:minmax(0,.66fr) minmax(0,1.34fr)}
+  #panel .lead{display:none}#panel h2{font-size:19px;margin:0 0 4px}
+  #panel .chips{gap:4px}#panel .chk li{padding-top:4px;padding-bottom:4px}
+  .m-optbtn{display:inline-block;border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:4px;font-size:14px;font-weight:600;padding:4px 10px;margin:0 0 6px;min-height:34px}
+  #panel:not(.m-opt-on) .optics{display:none}#panel.m-opt-on .chips,#panel.m-opt-on .chips+div{display:none}
+  .dialog{max-width:780px}
+  .m-quiz .stage{display:none}.m-quiz .wrap{grid-template-columns:minmax(0,1fr)}
+  .m-quiz .q .opts{display:grid;grid-template-columns:1fr 1fr}
+  .m-land .q{display:none;border:0;margin:0;padding:0}.m-land .q.m-cur{display:block}
+  .m-pager button{border:1px solid var(--line);background:var(--panel-2,transparent);color:var(--ink);padding:6px 14px;border-radius:4px;min-height:38px;font-size:15px}
+  .m-pager button:disabled{opacity:.4}.m-pager span{font-weight:600}
+}
+.m-pager{display:none;align-items:center;gap:10px;margin-top:8px}
+@media (orientation:landscape) and (max-height:560px){.m-pager{display:flex}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1>기체 방전관 <span>안전 실험실</span></h1>
+  <div class="tabs" role="tablist" aria-label="활동 선택">
+    <button class="tab" role="tab" id="tab-game" aria-selected="true" data-mode="game">안전 실험 게임</button>
+    <button class="tab" role="tab" id="tab-free" aria-selected="false" data-mode="free">자유 관찰</button>
+    <button class="tab" role="tab" id="tab-quiz" aria-selected="false" data-mode="quiz">대처 퀴즈</button>
+  </div>
+  <div class="score">안전 점수 <b id="score">100</b></div>
+  <button class="home" id="home">← 모음으로</button>
+</header>
+
+<main class="wrap">
+  <section class="stage" aria-label="실험대">
+    <div class="scene" id="scene">
+      <svg viewBox="0 0 640 400" role="img" aria-label="전원 장치에 방전관이 세로로 끼워진 실험대 그림">
+        <defs>
+          <filter id="blur8" x="-200%" y="-50%" width="500%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>
+          <filter id="blur20" x="-300%" y="-60%" width="700%" height="220%"><feGaussianBlur stdDeviation="22"/></filter>
+          <linearGradient id="glass" x1="0" x2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".28"/><stop offset=".5" stop-color="#ffffff" stop-opacity=".06"/><stop offset="1" stop-color="#ffffff" stop-opacity=".2"/></linearGradient>
+        </defs>
+        <!-- 벽과 실험대 -->
+        <rect width="640" height="400" fill="#27333d"/>
+        <rect y="0" width="640" height="300" fill="#2d3a45"/>
+        <g stroke="#34434f" stroke-width="1"><line x1="0" y1="100" x2="640" y2="100"/><line x1="0" y1="200" x2="640" y2="200"/></g>
+        <rect y="330" width="640" height="70" fill="#4a3b2c"/><rect y="330" width="640" height="6" fill="#5d4a36"/>
+        <!-- 안전 표지 -->
+        <g transform="translate(40,60)"><path d="M32 4 L60 54 L4 54 Z" fill="#ffb020" stroke="#1a1300" stroke-width="3" stroke-linejoin="round"/><path d="M35 20 L27 36 H33 L29 48 L40 31 H33 Z" fill="#1a1300"/><text x="32" y="74" text-anchor="middle" font-size="12" fill="#cfd8de">고전압</text></g>
+        <!-- 콘센트와 전선 -->
+        <g id="outlet" transform="translate(560,210)"><rect x="-22" y="-26" width="44" height="52" rx="5" fill="#d7dde1"/><circle cx="-8" cy="0" r="4" fill="#3a444c"/><circle cx="8" cy="0" r="4" fill="#3a444c"/></g>
+        <path id="cord" d="M410 356 C470 370 520 330 548 214" fill="none" stroke="#11161a" stroke-width="5" stroke-linecap="round"/>
+        <g id="plug"><rect x="538" y="198" width="26" height="24" rx="4" fill="#1b2228" stroke="#000"/></g>
+        <text x="560" y="172" text-anchor="middle" font-size="12" fill="#cfd8de">콘센트</text>
+        <text x="214" y="350" text-anchor="end" font-size="12" fill="#cfd8de">전원 스위치</text>
+        <!-- 전원 장치 -->
+        <rect x="290" y="56" width="60" height="282" rx="5" fill="#39444d" stroke="#1a2026"/>
+        <rect x="222" y="322" width="196" height="54" rx="6" fill="#48555f" stroke="#1a2026"/>
+        <text x="320" y="368" text-anchor="middle" font-size="11" fill="#c5cfd6">전원 장치 · 무부하 약 5,000 V</text>
+        <text x="320" y="46" text-anchor="middle" font-size="13" font-weight="600" fill="#e6edf2">전원 장치(고전압)</text>
+        <g id="sw" tabindex="-1"><rect x="238" y="334" width="44" height="22" rx="3" fill="#20272d" stroke="#000"/><rect id="swKnob" x="240" y="336" width="20" height="18" rx="2" fill="#8a949c"/></g>
+        <circle id="led" cx="398" cy="345" r="6" fill="#3a2020" stroke="#000"/>
+        <!-- 전극 홀더 -->
+        <rect x="296" y="70" width="48" height="20" rx="3" fill="#b8860b"/><rect x="296" y="298" width="48" height="20" rx="3" fill="#b8860b"/>
+        <!-- 빛 번짐 -->
+        <g id="halo" opacity="0"><ellipse id="halo2" cx="320" cy="194" rx="46" ry="120" filter="url(#blur20)"/><rect id="halo1" x="312" y="96" width="16" height="196" rx="8" filter="url(#blur8)"/></g>
+        <!-- 방전관 -->
+        <g id="tube">
+          <rect x="308" y="90" width="24" height="52" rx="10" fill="#7fa3bb" fill-opacity=".5" stroke="#d6ecfa"/>
+          <rect x="308" y="246" width="24" height="52" rx="10" fill="#7fa3bb" fill-opacity=".5" stroke="#d6ecfa"/>
+          <rect id="cap" x="315" y="138" width="10" height="112" rx="4" fill="#7fa3bb" fill-opacity=".5" stroke="#d6ecfa"/>
+          <rect id="capGlow" x="317" y="100" width="6" height="188" rx="3" fill="#fff" opacity="0"/>
+          <rect x="308" y="90" width="24" height="208" rx="10" fill="url(#glass)" opacity=".5"/>
+        </g>
+        <path d="M336 194 H358" stroke="#cfd8de" stroke-width="1.5"/>
+        <text x="362" y="190" font-size="13" font-weight="600" fill="#e6edf2">스펙트럼관</text>
+        <text id="tubeLabel" x="362" y="207" font-size="13" fill="#cfd8de">H₂</text>
+        <!-- 학생 -->
+        <g id="stu">
+          <rect x="80" y="246" width="60" height="90" rx="16" fill="#3f7fb5"/>
+          <path d="M84 270 C70 284 70 296 76 304" fill="none" stroke="#3f7fb5" stroke-width="13" stroke-linecap="round"/>
+          <path d="M136 270 C150 284 150 296 144 304" fill="none" stroke="#3f7fb5" stroke-width="13" stroke-linecap="round"/>
+          <circle id="handL" cx="77" cy="310" r="10" fill="#f1c7a3"/><circle id="handR" cx="143" cy="310" r="10" fill="#f1c7a3"/>
+          <g id="cuffs" opacity="0"><rect x="68" y="296" width="18" height="6" rx="2" fill="#c9d3da"/><rect x="134" y="296" width="18" height="6" rx="2" fill="#c9d3da"/></g>
+          <circle cx="110" cy="222" r="27" fill="#f1c7a3"/>
+          <path d="M83 218 C84 186 136 186 137 218 C126 204 104 208 96 200 C92 210 88 212 83 218Z" fill="#2b2118"/>
+          <circle cx="101" cy="225" r="3" fill="#1b1b1b"/><circle cx="119" cy="225" r="3" fill="#1b1b1b"/>
+          <path d="M102 237 Q110 243 118 237" fill="none" stroke="#1b1b1b" stroke-width="2.5" stroke-linecap="round"/>
+          <g id="gog" opacity="0"><rect x="86" y="215" width="48" height="19" rx="7" fill="#bfe6ff" fill-opacity=".55" stroke="#ffb020" stroke-width="3"/><path d="M83 222 H86 M134 222 H137" stroke="#ffb020" stroke-width="3"/></g>
+          <text id="gogTxt" x="110" y="170" text-anchor="middle" font-size="12" fill="#ff8a7a">보안경 안 씀</text>
+          <text id="gloveTxt" x="110" y="186" text-anchor="middle" font-size="12" fill="#ff8a7a">장갑 안 낌</text>
+        </g>
+        <!-- 깨진 조각 -->
+        <g id="shards" opacity="0" fill="#bcd3e2" fill-opacity=".8"><path d="M250 330 l14 -6 l-4 12z"/><path d="M276 334 l10 2 l-8 8z"/><path d="M360 332 l12 -4 l2 10z"/><path d="M392 330 l8 6 l-12 2z"/><path d="M330 334 l6 -8 l8 10z"/></g>
+        <!-- 분광기 -->
+        <g id="spectro" opacity="0"><rect x="150" y="178" width="96" height="30" rx="4" fill="#20272d" stroke="#6b7a86"/><rect x="246" y="184" width="8" height="18" fill="#6b7a86"/><circle cx="140" cy="193" r="13" fill="none" stroke="#cfd8de" stroke-width="2"/><circle cx="140" cy="193" r="5" fill="#cfd8de"/><text x="198" y="228" text-anchor="middle" font-size="12" fill="#cfd8de">분광기</text><path d="M256 193 H300" stroke="#cfd8de" stroke-dasharray="3 4" opacity=".5"/></g>
+        <!-- 불꽃 -->
+        <polyline id="spark" points="350,84 372,96 360,104 388,118 372,124 400,142" fill="none" stroke="#fff275" stroke-width="4" stroke-linejoin="round" opacity="0"/>
+        <!-- 어둠 -->
+        <rect id="dark" width="640" height="400" fill="#020406" opacity="0" pointer-events="none"/>
+        <!-- 어둠 위에 다시 그리는 빛 -->
+        <g id="lit" opacity="0" pointer-events="none"><ellipse id="lit2" cx="320" cy="194" rx="60" ry="140" filter="url(#blur20)" opacity=".55"/><rect id="lit1" x="316" y="100" width="8" height="188" rx="4"/><rect x="318.5" y="104" width="3" height="180" rx="1.5" fill="#fff" opacity=".85"/></g>
+        <!-- 개구쟁이 -->
+        <g id="kid" class="kid" transform="translate(800,0)">
+          <ellipse cx="0" cy="372" rx="38" ry="7" fill="#000" opacity=".3"/>
+          <rect x="-24" y="268" width="48" height="84" rx="14" fill="#e2574c"/>
+          <path id="kidArm" d="M-20 286 C-52 280 -74 262 -92 240" fill="none" stroke="#f1c7a3" stroke-width="12" stroke-linecap="round"/>
+          <circle cx="0" cy="238" r="30" fill="#f1c7a3"/>
+          <path d="M-30 232 C-28 196 28 196 30 232 C18 216 -4 222 -12 210 C-16 222 -24 224 -30 232Z" fill="#2b2118"/>
+          <circle cx="-10" cy="240" r="3.5" fill="#1b1b1b"/><circle cx="10" cy="240" r="3.5" fill="#1b1b1b"/>
+          <path d="M-12 251 Q0 264 13 250" fill="none" stroke="#1b1b1b" stroke-width="3" stroke-linecap="round"/>
+          <path d="M-18 230 l10 3 M18 230 l-10 3" stroke="#1b1b1b" stroke-width="2.5" stroke-linecap="round"/>
+        </g>
+        <!-- 직접 누르는 자리 -->
+        <g id="hits">
+          <rect class="hit" id="h-tube" x="286" y="58" width="68" height="262" rx="8" tabindex="0" role="button" aria-label="방전관 끼우기 또는 빼기"><title>방전관 끼우기 / 빼기</title></rect>
+          <rect class="hit" id="h-sw" x="228" y="326" width="64" height="38" rx="6" tabindex="0" role="button" aria-label="전원 스위치 켜기 또는 끄기"><title>전원 스위치</title></rect>
+          <rect class="hit" id="h-gog" x="78" y="190" width="64" height="62" rx="10" tabindex="0" role="button" aria-label="학생 보안경 쓰기 또는 벗기"><title>보안경 쓰기 / 벗기</title></rect>
+          <rect class="hit" id="h-glove" x="60" y="290" width="100" height="36" rx="8" tabindex="0" role="button" aria-label="학생 면장갑 끼기 또는 벗기"><title>면장갑 끼기 / 벗기</title></rect>
+          <rect class="hit" id="h-plug" x="494" y="178" width="100" height="100" rx="8" tabindex="0" role="button" aria-label="플러그 꽂기 또는 뽑기"><title>플러그 꽂기 / 뽑기</title></rect>
+        </g>
+      </svg>
+      <div class="flash" id="flash"></div>
+    </div>
+
+    <div class="meters">
+      <div class="meter" id="m-plug">플러그<b>뽑힘</b></div>
+      <div class="meter" id="m-pow">전원 스위치<b>꺼짐</b></div>
+      <div class="meter" id="m-heat">방전관 온도<b>식어 있음</b><div class="track"><i id="heatBar"></i></div></div>
+      <div class="meter" id="m-time">연속 점등<b id="onTime">0초 / 30초</b><div class="track"><i id="timeBar"></i></div></div>
+    </div>
+
+    <div class="spec">
+      <h2 id="specTitle">스펙트럼</h2>
+      <canvas id="specCv" width="1200" height="236" aria-label="분광기로 본 스펙트럼"></canvas>
+      <div class="row">
+        <label for="cmp"><input type="checkbox" id="cmp"> 백열전구의 연속 스펙트럼과 나란히 보기</label>
+        <span class="lines" id="lineList"></span>
+      </div>
+      <p class="hint" id="specNote" style="margin:8px 0 0">전원을 켜고 분광기를 대면 이 자리에 방출선이 나타납니다.</p>
+    </div>
+  </section>
+
+  <aside class="side">
+    <!-- 게임 -->
+    <div class="card" id="gamePanel">
+      <ol class="steps" id="stepDots" aria-hidden="true"></ol>
+      <div class="step-no" id="stepNo"></div>
+      <h2 id="stepTitle"></h2>
+      <p id="stepText"></p>
+      <div id="gasPick" hidden>
+        <p class="hint" style="margin-bottom:6px">끼울 스펙트럼관(기체)을 고릅니다.</p>
+        <div class="chips" id="gasChips"></div>
+      </div>
+      <ul class="checks" id="checks"></ul>
+      <div id="doBox" hidden>
+        <p class="hint" style="margin-bottom:6px">이제 왼쪽 그림에서 직접 합니다. 플러그, 스위치, 방전관 자리를 누르세요.</p>
+        <ul class="checks todo" id="todo"></ul>
+      </div>
+      <div class="toast" id="gtoast" role="status" style="margin-bottom:12px"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <button class="btn" id="nextBtn">이대로 진행</button>
+        <button class="btn ghost" id="prevBtn">← 이전 단계</button>
+        <button class="btn ghost" id="restartBtn">처음부터</button>
+      </div>
+      <p class="hint" style="margin:10px 0 0">필요한 것만 골라 표시합니다. 빠뜨리거나 잘못 고르면 사고가 납니다. 그림의 콘센트, 전원 스위치, 스펙트럼관, 학생(보안경·장갑)은 언제든 눌러 볼 수 있고, 누르면 실제처럼 반응합니다.</p>
+    </div>
+
+    <!-- 자유 관찰 -->
+    <div class="card" id="freePanel" hidden>
+      <h2>자유 관찰</h2>
+      <p>장치를 직접 다뤄 봅니다. 그림의 콘센트, 전원 스위치, 스펙트럼관, 학생(보안경·장갑)을 눌러도 되고 아래 단추를 써도 됩니다. 순서를 어기면 사고가 납니다.</p>
+      <div class="chips" id="gasChipsFree"></div>
+      <div class="ctrls">
+        <button class="btn ghost" id="c-tube">방전관 빼기</button>
+        <button class="btn ghost" id="c-plug">플러그 꽂기</button>
+        <button class="btn ghost" id="c-pow">스위치 올리기</button>
+        <button class="btn ghost" id="c-light">실험실 조명 끄기</button>
+        <button class="btn ghost" id="c-spec">분광기 대기</button>
+        <button class="btn ghost" id="c-cool">식을 때까지 기다리기</button>
+      </div>
+      <div class="toast" id="toast" role="status">방전관은 수소가 끼워져 있습니다. 플러그를 꽂고 전원을 켜 보세요.</div>
+      <div style="margin-top:12px"><button class="btn imp" id="kidBtn">개구쟁이 등장!</button></div>
+      <p class="hint" style="margin:8px 0 0">개구쟁이가 수칙을 어기면 그 자리에서 대처 방법을 묻습니다.</p>
+    </div>
+
+    <!-- 퀴즈 -->
+    <div class="card" id="quizPanel" hidden>
+      <h2>대처 퀴즈</h2>
+      <p class="hint">예방과 대처를 섞어 여덟 문제를 냅니다.</p>
+      <div id="quizList"></div>
+      <p id="quizScore" style="margin:14px 0 8px;font-weight:600"></p>
+      <button class="btn ghost" id="quizReset">다시 풀기</button>
+    </div>
+
+    <div class="card" id="gasCard">
+      <h2 id="gasName">수소</h2>
+      <p id="gasDesc" style="margin:0"></p>
+    </div>
+  </aside>
+</main>
+
+<div class="overlay" id="ov" hidden>
+  <div class="dialog" id="dlg" role="alertdialog" aria-modal="true" aria-labelledby="ovTitle">
+    <h2 id="ovTitle"></h2>
+    <div id="ovBody"></div>
+    <div style="margin-top:14px"><button class="btn" id="ovBtn">다시 해 보기</button></div>
+  </div>
+</div>
+
+<footer>참고: 교육부·한국과학창의재단 「과학실험안전 매뉴얼」, 중앙교육연수원 「고등학교 과학실험 안전교육」 원격연수 · 방출선 파장은 NIST 원자 스펙트럼 자료 기준의 근삿값입니다.</footer>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id);};
+
+/* ---------- 기체 자료 ---------- */
+function n2Lines(){
+  var a=[[380.5,.5],[391.4,.45],[399.8,.4],[405.9,.35],[427.8,.4],[434.4,.2],[449.0,.15],[470.9,.15]];
+  for(var w=575;w<=750;w+=4.6){ var k=.22+.18*Math.sin((w-575)/9); a.push([w,k]); a.push([w+1.5,k*.7]); }
+  return a;
+}
+var GAS={
+  H:{name:"수소",sym:"H₂",color:"#ff5a9e",desc:"분홍빛이 도는 자주색으로 빛납니다. 분광기로 보면 빨강(656 nm), 청록(486 nm), 파랑(434 nm), 보라(410 nm) 네 줄이 또렷합니다. 발머 계열입니다.",
+     lines:[[656.3,1],[486.1,.6],[434.0,.35],[410.2,.18]],main:[656.3,486.1,434.0,410.2]},
+  He:{name:"헬륨",sym:"He",color:"#ffd08a",desc:"복숭아색에 가까운 연노랑으로 빛납니다. 노란 선(588 nm)이 가장 밝고 빨강부터 보라까지 여러 줄이 띄엄띄엄 보입니다.",
+     lines:[[706.5,.4],[667.8,.55],[587.6,1],[501.6,.5],[492.2,.25],[471.3,.3],[447.1,.6],[438.8,.1],[402.6,.2],[388.9,.3]],main:[667.8,587.6,501.6,447.1]},
+  Ne:{name:"네온",sym:"Ne",color:"#ff4d1f",desc:"주황빛 빨강으로 빛납니다. 네온사인의 그 색입니다. 주황과 빨강 영역에 선이 빽빽하게 모여 있습니다.",
+     lines:[[540.1,.25],[585.2,.9],[588.2,.5],[594.5,.5],[597.6,.3],[603.0,.4],[607.4,.5],[609.6,.6],[614.3,.7],[616.4,.4],[621.7,.4],[626.6,.6],[630.5,.4],[633.4,.7],[638.3,.7],[640.2,1],[650.7,.7],[653.3,.4],[659.9,.4],[667.8,.5],[671.7,.4],[692.9,.5],[703.2,.6],[724.5,.3]],main:[585.2,614.3,640.2,703.2]},
+  Hg:{name:"수은",sym:"Hg",color:"#a9d4ff",desc:"푸르스름한 흰색으로 빛납니다. 보라(405 nm), 파랑(436 nm), 초록(546 nm), 노랑 두 줄(577·579 nm)이 보입니다. 눈에 보이지 않는 자외선도 함께 나오므로 오래 들여다보지 않습니다.",
+     lines:[[404.7,.6],[407.8,.2],[435.8,1],[491.6,.12],[546.1,1],[577.0,.7],[579.1,.7],[623.4,.1],[690.7,.1]],main:[404.7,435.8,546.1,578.0],uv:true},
+  Ar:{name:"아르곤",sym:"Ar",color:"#c79bff",desc:"연한 보라색으로 빛납니다. 보라·파랑 쪽에 여러 줄, 빨강 끝(697~750 nm)에 밝은 줄이 모여 있습니다.",
+     lines:[[404.4,.2],[415.9,.5],[420.1,.6],[425.9,.4],[427.2,.4],[430.0,.3],[433.4,.3],[451.1,.25],[549.6,.1],[555.9,.12],[560.7,.12],[591.2,.15],[603.2,.2],[641.6,.2],[667.7,.3],[675.3,.2],[687.1,.2],[696.5,1],[706.7,.9],[714.7,.3],[727.3,.5],[738.4,.9],[750.4,1]],main:[420.1,696.5,706.7,738.4]},
+  N2:{name:"질소(공기)",sym:"N₂",color:"#ff9a7a",desc:"주황빛 분홍으로 빛납니다. 원자가 아니라 분자여서 선이 낱개로 서지 않고 촘촘히 모인 띠로 보입니다. 화면의 띠는 실제 모습을 단순하게 옮긴 것입니다.",
+     lines:n2Lines(),main:[]}
+};
+var ORDER=["H","He","Ne","Hg","Ar","N2"];
+
+/* ---------- 상태 ---------- */
+var S={mode:"game",plug:false,pow:false,tube:"H",gas:"H",lights:true,spec:false,heat:0,onT:0,warned:false,broken:false,score:100,step:0,kid:false,doing:false,gog:false,glove:false};
+var F={},SNAP=[];
+function reset(keepScore){
+  S.plug=false;S.pow=false;S.tube="H";S.gas="H";S.lights=true;S.spec=false;S.heat=0;S.onT=0;S.warned=false;S.broken=false;S.step=0;S.kid=false;S.doing=false;S.gog=false;S.glove=false;F={};SNAP=[];
+  if(!keepScore) S.score=100;
+}
+function addScore(d){S.score=Math.max(0,Math.min(100,S.score+d));$("score").textContent=S.score;}
+function lit(){return S.plug&&S.pow&&S.tube&&!S.broken;}
+
+/* ---------- 그리기 ---------- */
+function render(){
+  var on=lit(), g=S.tube?GAS[S.tube]:null, col=g?g.color:"#fff";
+  $("tube").setAttribute("opacity",S.tube&&!S.broken?1:0);
+  $("shards").setAttribute("opacity",S.broken?1:0);
+  $("tubeLabel").textContent=S.broken?"깨짐":(g?g.name+" "+g.sym:"없음(전극이 비어 있음)");
+  $("gog").setAttribute("opacity",S.gog?1:0);$("cuffs").setAttribute("opacity",S.glove?1:0);
+  $("handL").setAttribute("fill",S.glove?"#f4f6f7":"#f1c7a3");$("handR").setAttribute("fill",S.glove?"#f4f6f7":"#f1c7a3");
+  $("gogTxt").textContent=S.gog?"보안경 씀":"보안경 안 씀";$("gogTxt").setAttribute("fill",S.gog?"#7fd6a0":"#ff8a7a");
+  $("gloveTxt").textContent=S.glove?"면장갑 낌":"장갑 안 낌";$("gloveTxt").setAttribute("fill",S.glove?"#7fd6a0":"#ff8a7a");
+  $("halo").setAttribute("opacity",on?(S.lights?.75:0):0);
+  $("halo1").setAttribute("fill",col);$("halo2").setAttribute("fill",col);
+  $("capGlow").setAttribute("fill",col);$("capGlow").setAttribute("opacity",on?1:0);
+  $("dark").setAttribute("opacity",S.lights?0:.84);
+  $("lit").setAttribute("opacity",on&&!S.lights?1:0);
+  $("lit1").setAttribute("fill",col);$("lit2").setAttribute("fill",col);
+  $("spectro").setAttribute("opacity",S.spec?1:0);
+  $("plug").setAttribute("transform",S.plug?"":"translate(-34,26) rotate(-18 551 210)");
+  $("cord").setAttribute("d",S.plug?"M410 356 C470 370 520 330 548 214":"M410 356 C470 372 500 320 516 246");
+  $("swKnob").setAttribute("x",S.pow?260:240);$("swKnob").setAttribute("fill",S.pow&&S.plug?"#ffb020":"#8a949c");
+  $("led").setAttribute("fill",S.plug&&S.pow?"#ff4d3d":"#3a2020");
+  $("kid").setAttribute("transform",S.kid?"translate(470,0)":"translate(800,0)");
+  setMeter("m-plug",S.plug?"꽂힘":"뽑힘",S.plug);
+  setMeter("m-pow",S.pow?(S.plug?"켜짐":"올림 · 전기 없음"):"꺼짐",S.pow&&S.plug);
+  var hot=S.heat>.45, hm=$("m-heat");
+  hm.querySelector("b").textContent=S.heat>.45?"뜨거움":(S.heat>.12?"미지근함":"식어 있음");
+  hm.className="meter"+(hot?" hot":"");
+  $("heatBar").style.width=Math.round(S.heat*100)+"%";
+  var t=Math.floor(S.onT);
+  $("onTime").textContent=t+"초 / 30초";
+  $("timeBar").style.width=Math.min(100,S.onT/30*100)+"%";
+  $("m-time").className="meter"+(S.onT>30?" hot":(on?" on":""));
+  var gi=GAS[S.gas]; $("gasName").textContent=gi.name+" "+gi.sym; $("gasDesc").textContent=gi.desc;
+  drawSpec(); syncFree(); syncDo();
+}
+function setMeter(id,txt,on){var m=$(id);m.querySelector("b").textContent=txt;m.className="meter"+(on?" on":"");}
+
+/* 파장 → 색 */
+function wl2rgb(w){
+  var r=0,g=0,b=0;
+  if(w>=380&&w<440){r=-(w-440)/60;b=1;}else if(w<490){g=(w-440)/50;b=1;}else if(w<510){g=1;b=-(w-510)/20;}
+  else if(w<580){r=(w-510)/70;g=1;}else if(w<645){r=1;g=-(w-645)/65;}else if(w<=780){r=1;}
+  var f=1; if(w<420)f=.35+.65*(w-380)/40; else if(w>700)f=.35+.65*(780-w)/80;
+  return [Math.round(255*Math.pow(r*f,.8)),Math.round(255*Math.pow(g*f,.8)),Math.round(255*Math.pow(b*f,.8))];
+}
+var W0=380,W1=760;
+function drawSpec(){
+  var cv=$("specCv"),c=cv.getContext("2d"),W=cv.width,H=cv.height,cmp=$("cmp").checked;
+  c.fillStyle="#000";c.fillRect(0,0,W,H);
+  var top=cmp?H*.44:0, bandH=H-top-34;
+  var x=function(w){return (w-W0)/(W1-W0)*W;};
+  if(cmp){
+    for(var px=0;px<W;px++){var rgb=wl2rgb(W0+px/W*(W1-W0));c.fillStyle="rgb("+rgb.join(",")+")";c.fillRect(px,0,1,top-8);}
+    c.fillStyle="#cfd8de";c.font="22px sans-serif";c.textBaseline="top";
+    c.fillStyle="rgba(0,0,0,.55)";c.fillRect(6,6,150,30);c.fillStyle="#fff";c.fillText("백열전구(연속)",12,10);
+  }
+  var show=lit()&&S.spec, g=S.tube?GAS[S.tube]:null;
+  if(show){
+    c.globalCompositeOperation="lighter";
+    g.lines.forEach(function(L){
+      var rgb=wl2rgb(L[0]),cx=x(L[0]),k=L[1];
+      var gr=c.createLinearGradient(cx-9,0,cx+9,0);
+      gr.addColorStop(0,"rgba("+rgb.join(",")+",0)");gr.addColorStop(.5,"rgba("+rgb.join(",")+","+(.35*k).toFixed(3)+")");gr.addColorStop(1,"rgba("+rgb.join(",")+",0)");
+      c.fillStyle=gr;c.fillRect(cx-9,top,18,bandH);
+      c.fillStyle="rgba("+rgb.join(",")+","+Math.min(1,.25+k).toFixed(3)+")";c.fillRect(cx-1.6,top,3.2,bandH);
+    });
+    c.globalCompositeOperation="source-over";
+  }
+  c.fillStyle="#93a3b0";c.font="20px sans-serif";c.textBaseline="alphabetic";c.textAlign="center";
+  for(var w=400;w<=750;w+=50){c.fillRect(x(w)-.5,H-32,1,8);c.fillText(w,x(w),H-6);}
+  c.textAlign="left";c.fillText("nm",W-36,H-6);
+  var note=$("specNote"),list=$("lineList");
+  if(show){
+    $("specTitle").textContent=g.name+"의 방출선 스펙트럼";
+    list.innerHTML=g.main.length?"주요 선 "+g.main.map(function(v){return "<b>"+Math.round(v)+"</b>";}).join(" · ")+" nm":"띠 스펙트럼";
+    note.textContent=cmp?"백열전구는 색이 끊기지 않고 이어집니다. 기체는 원소마다 정해진 자리에만 선이 나타납니다.":"선의 위치는 원소마다 다릅니다. 그래서 스펙트럼을 원소의 지문이라고 부릅니다.";
+  }else{
+    $("specTitle").textContent="스펙트럼";list.textContent="";
+    note.textContent=!S.tube?"방전관이 끼워져 있지 않습니다.":(!lit()?"전원을 켜고 분광기를 대면 이 자리에 방출선이 나타납니다.":"방전관이 빛나고 있습니다. 분광기를 대 보세요.");
+  }
+}
+$("cmp").addEventListener("change",drawSpec);
+
+/* ---------- 효과 ---------- */
+function fx(kind){
+  var sc=$("scene"),fl=$("flash");
+  sc.classList.remove("shake");fl.classList.remove("go");void sc.offsetWidth;
+  var colors={spark:"#fff7a8",burn:"#ff7a5c",glass:"#dff3ff",glare:"#b9a4ff",trip:"#ffffff",water:"#9fd0ff"};
+  fl.style.background=colors[kind]||"#fff";fl.classList.add("go");sc.classList.add("shake");
+  if(kind==="spark"){var sp=$("spark");sp.setAttribute("opacity",1);setTimeout(function(){sp.setAttribute("opacity",0);},650);}
+}
+
+/* ---------- 알림창 ---------- */
+var afterOv=null;
+function openOv(calm,title,html,btn,cb){
+  $("dlg").className="dialog"+(calm?" calm":"");
+  $("ovTitle").textContent=title;$("ovBody").innerHTML=html;$("ovBtn").textContent=btn||"확인";$("ovBtn").hidden=false;
+  afterOv=cb||null;$("ov").hidden=false;$("ovBtn").focus();
+}
+$("ovBtn").addEventListener("click",function(){$("ov").hidden=true;var f=afterOv;afterOv=null;if(f)f();});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("ov").hidden&&!$("ovBtn").hidden)$("ovBtn").click();});
+function incident(kind,title,what,why,fix,cb){
+  fx(kind);addScore(-10);
+  var h="<p>"+what+"</p><h3>왜 일어났나</h3><p>"+why+"</p>";
+  if(fix&&fix.length)h+="<h3>이렇게 대처합니다</h3><ul>"+fix.map(function(t){return "<li>"+t+"</li>";}).join("")+"</ul>";
+  openOv(false,title,h,"다시 해 보기",cb);
+}
+
+/* ---------- 대처 공통 문구 ---------- */
+var FIX={
+  shock:["전원 스위치를 끄고 플러그를 뽑습니다. 안 되면 분전반 차단기를 내립니다.","전원을 끊기 전에는 다친 학생을 맨손으로 잡지 않습니다.","의식과 호흡을 확인하고 보건 교사와 119에 알립니다.","괜찮아 보여도 병원 진료를 받게 합니다. 몸속 화상이나 부정맥은 겉으로 보이지 않습니다."],
+  burn:["흐르는 찬물에 20분 이상 식힙니다.","얼음을 직접 대거나 물집을 터뜨리지 않습니다.","보건실로 보내고 보호자에게 알립니다."],
+  glass:["학생을 물러나게 하고 교사가 치웁니다.","맨손으로 줍지 않습니다. 두꺼운 장갑, 빗자루와 쓰레받기, 집게를 씁니다.","유리 전용 수거함에 버립니다."],
+  hg:["학생을 내보내고 창문을 열어 충분히 환기합니다.","진공청소기와 빗자루는 쓰지 않습니다. 수은이 더 퍼집니다.","장갑을 끼고 빳빳한 종이와 테이프로 조각을 모아 밀폐 용기에 담습니다.","지정 폐기물 처리 절차에 따라 내보냅니다."],
+  eye:["관찰을 멈추고 눈을 비비지 않게 합니다.","눈이 따갑거나 흐리면 안과 진료를 받게 합니다."]
+};
+
+/* ---------- 게임 단계 ---------- */
+var STEPS=[
+ {title:"실험 전 점검",text:"전원 장치를 실험대에 올려놓았습니다. 방전관에는 수천 볼트가 걸립니다. 시작하기 전에 할 일을 고릅니다.",
+  items:[
+   {t:"전원 스위치가 꺼져 있고 플러그가 뽑혀 있는지 본다",need:1,bad:["spark","켜진 줄 모르고 전극을 만졌습니다","앞 시간에 쓰고 켜 둔 채였습니다. 전극에 손이 닿는 순간 감전됐습니다.","전원 상태를 눈으로 확인하지 않았습니다. 이 장치는 전극이 밖으로 드러나 있습니다.",FIX.shock]},
+   {t:"전선 피복과 전극 단자가 상하지 않았는지 살핀다",need:1,bad:["spark","벗겨진 전선에서 불꽃이 튀었습니다","피복이 갈라진 전선이 금속 실험대 모서리에 닿았습니다.","오래된 장치는 전선과 단자가 먼저 상합니다. 켜기 전에 봐야 알 수 있습니다.",FIX.shock]},
+   {t:"실험대 위의 물, 금속 자, 클립을 치운다",need:1,bad:["water","쏟아진 물이 전원 장치로 흘러갔습니다","옆 모둠의 비커가 넘어져 물이 장치 밑으로 스며들었습니다.","고전압 장치 주변에는 물과 금속 물건을 두지 않습니다.",FIX.shock]},
+   {t:"손의 물기를 닦는다",need:1,bad:["spark","젖은 손으로 스위치를 만졌습니다","손을 씻고 그대로 와서 스위치를 눌렀습니다.","젖은 피부는 전기가 훨씬 잘 통합니다.",FIX.shock]},
+   {t:"보안경을 쓴다",need:1,bad:["glass","유리 조각이 얼굴 쪽으로 튀었습니다","방전관을 끼우다 놓쳐 실험대에서 깨졌습니다.","방전관은 얇은 유리입니다. 눈은 보안경으로만 지킬 수 있습니다.",FIX.glass]},
+   {t:"시간이 없으니 전원부터 켜 둔다",need:0,bad:["spark","켜 둔 전극에 손이 닿았습니다","방전관을 끼우려고 손을 뻗다가 전극을 건드렸습니다.","방전관을 끼우고 빼는 동안에는 반드시 전원이 꺼져 있어야 합니다.",FIX.shock]}
+  ],
+  ok:"점검을 마쳤습니다. 전원은 꺼져 있고 실험대도 정리됐습니다. 학생도 보안경을 썼습니다.",
+  acts:[{t:"그림의 학생 얼굴을 눌러 보안경을 씌운다",hit:"h-gog",ok:function(){return S.gog;}}],
+  begin:function(){},after:function(){}},
+ {title:"방전관 끼우기",text:"관찰할 기체를 고르고 방전관을 전극 사이에 끼웁니다.",pick:true,
+  items:[
+   {t:"전원이 꺼져 있는지 한 번 더 본다",need:1,bad:["spark","끼우는 순간 감전됐습니다","옆 친구가 그사이 스위치를 올려 두었습니다.","끼우기 직전에 다시 확인하는 습관이 사고를 막습니다.",FIX.shock]},
+   {t:"유리에 금이 가지 않았는지 살핀다",need:1,bad:["glass","켜자마자 관이 깨졌습니다","금이 간 방전관을 그대로 끼웠습니다.","금이 간 관은 열을 받으면 쉽게 깨집니다. 쓰지 않고 폐기합니다.",FIX.glass]},
+   {t:"가운데 가는 부분이 아니라 양 끝 굵은 부분을 잡는다",need:1,bad:["glass","가는 부분이 부러졌습니다","관 가운데를 쥐고 눌러 끼웠습니다.","가운데 모세관이 가장 약합니다. 양 끝을 잡아야 합니다.",FIX.glass]},
+   {t:"위쪽 홀더를 살짝 들어 관을 넣고, 비틀지 않는다",need:1,bad:["glass","비틀다가 관이 깨졌습니다","잘 안 맞아서 돌려 끼웠습니다.","홀더는 스프링 방식입니다. 들어 올리고 넣으면 힘이 들지 않습니다.",FIX.glass]},
+   {t:"잘 안 들어가면 힘껏 누른다",need:0,bad:["glass","눌러 끼우다 관이 깨졌습니다","뻑뻑해서 손바닥으로 눌렀습니다.","유리 기구에 힘을 주면 깨지면서 손을 벱니다.",FIX.glass]}
+  ],
+  ok:"방전관이 제자리에 들어갔습니다.",
+  acts:[{t:"그림의 전극 사이를 눌러, 고른 기체의 방전관을 끼운다",hit:"h-tube",ok:function(){return !!S.tube&&S.tube===S.gas;}}],
+  begin:function(){},after:function(){S.broken=false;}},
+ {title:"전원 켜기",text:"이제 전원을 켜고 실험실 조명을 끕니다. 켜기 전에 할 일을 고릅니다.",
+  items:[
+   {t:"방전관과 전극에서 손을 뗀다",need:1,bad:["spark","손을 댄 채 전원을 켰습니다","관을 붙잡고 있는 친구를 못 보고 스위치를 올렸습니다.","켜는 사람과 만지는 사람이 다르면 이런 일이 생깁니다.",FIX.shock]},
+   {t:"켜는 사람은 한 명. \"켭니다\" 하고 말한 뒤 켠다",need:1,bad:["spark","말없이 켜서 옆 사람이 놀라 전극을 쳤습니다","아무 말 없이 스위치를 올렸습니다.","고전압 장치는 켜고 끄는 것을 소리 내어 알립니다.",FIX.shock]},
+   {t:"학생은 팔 길이만큼 떨어진 관찰 구역에 선다",need:1,bad:["spark","가까이 몰려든 학생이 전극에 닿았습니다","잘 보려고 서로 밀다가 한 명이 장치 쪽으로 넘어졌습니다.","바닥에 테이프로 관찰 구역을 표시해 두면 몰리지 않습니다.",FIX.shock]},
+   {t:"조명을 끄기 전에 통로의 가방과 의자를 치운다",need:1,bad:["trip","어두운 실험실에서 가방에 걸려 넘어졌습니다","불을 끈 뒤 자리를 옮기던 학생이 넘어지며 실험대 모서리에 부딪혔습니다.","암실 실험은 불을 끄기 전에 바닥부터 정리합니다.",["다친 곳을 확인하고 움직이지 않게 합니다.","조명을 켜고 실험을 멈춥니다.","보건 교사에게 알립니다."]]},
+   {t:"잘 보이게 얼굴을 관 가까이 댄다",need:0,bad:["spark","머리카락이 전극에 닿았습니다","코앞에서 보려고 몸을 숙였습니다.","수천 볼트에서는 꼭 닿지 않아도 1~2 mm까지 가까워지면 불꽃이 건너뜁니다. 머리카락이나 옷깃은 그만큼 쉽게 가까워집니다.",FIX.shock]}
+  ],
+  ok:"전원을 켰습니다. 실험실 조명도 껐습니다. 기체가 빛을 냅니다. 색을 먼저 눈으로 봐 둡니다.",
+  acts:[{t:"오른쪽 벽 콘센트에 플러그를 꽂는다",hit:"h-plug",ok:function(){return S.plug;}},
+        {t:"\"켭니다\" 하고 장치 왼쪽 아래 스위치를 켠다",hit:"h-sw",ok:function(){return S.plug&&S.pow;}}],
+  begin:function(){},after:function(){S.lights=false;S.heat=Math.max(S.heat,.25);}},
+ {title:"분광기로 관찰",text:"빛의 색을 봤습니다. 이번에는 분광기로 빛을 나누어 봅니다.",
+  items:[
+   {t:"분광기를 관에서 한 뼘 넘게 띄운다",need:1,bad:["spark","분광기가 전극에 닿았습니다","선을 또렷이 보려고 분광기를 관에 붙였습니다.","슬릿을 관에 붙이지 않아도 스펙트럼은 잘 보입니다.",FIX.shock]},
+   {t:"금속 자나 금속 분광기를 전극 가까이 가져가지 않는다",need:1,bad:["spark","금속 자가 전극 단자에 닿았습니다","금속 자로 방전관을 가리키다가 자 끝이 위쪽 단자에 닿았습니다. \"딱\" 소리와 함께 작은 불꽃이 튀고 손이 찌릿했습니다.","금속은 전기가 지나갈 길이 됩니다. 손에 쥔 금속 물건이 단자에 닿으면 맨손으로 만진 것과 같습니다.",FIX.shock]},
+   {t:"연속 점등 시간을 지킨다 (설명서 기준, 보통 30초 안팎 켜고 그만큼 쉰다)",need:1,bad:["burn","방전관이 과열됐습니다","5분 넘게 켜 두고 돌려 보았습니다.","방전관과 전원 장치는 오래 켜 두도록 만들어지지 않았습니다. 관의 수명도 줄어듭니다.",FIX.burn]},
+   {t:"수은 방전관은 맨눈으로 오래 들여다보지 않는다",need:1,bad:["glare","눈이 따갑고 시립니다","수은 방전관을 코앞에서 오래 봤습니다.","수은 방전관에서는 자외선이 함께 나옵니다.",FIX.eye]},
+   {t:"선이 잘 보이게 분광기를 관에 붙인다",need:0,bad:["spark","분광기가 전극에 닿았습니다","분광기를 관에 바짝 붙였습니다.","떨어져서 봐도 선은 그대로 보입니다.",FIX.shock]}
+  ],
+  ok:"분광기 안에 방출선이 나타났습니다. 아래 스펙트럼 창에서 선의 위치를 확인합니다.",apply:function(){S.spec=true;S.heat=.6;S.onT=22;}},
+ {title:"기체 바꾸기",text:"다른 기체로 바꿔 스펙트럼을 비교합니다. 바꿀 기체를 고르고 할 일을 표시합니다.",pick:true,
+  items:[
+   {t:"전원 스위치를 끄고 플러그를 뽑는다",need:1,bad:["spark","켜 둔 채 관을 뽑다가 감전됐습니다","금방 바꾸면 된다고 생각했습니다.","관을 빼면 전극이 그대로 드러납니다. 교체는 반드시 전원을 끊고 합니다.",FIX.shock]},
+   {t:"실험실 조명을 켠다",need:1,bad:["glass","어두워서 관을 놓쳤습니다","불을 켜지 않고 더듬어 관을 뺐습니다.","유리 기구는 밝은 데서 다룹니다.",FIX.glass]},
+   {t:"관이 식을 때까지 1~2분 기다린다",need:1,bad:["burn","뜨거운 관을 잡아 손을 데었습니다","끄자마자 관을 뽑았습니다.","전극 쪽 유리는 끈 직후가 가장 뜨겁습니다.",FIX.burn]},
+   {t:"식은 관을 마른 손이나 면장갑으로 빼낸다",need:1,bad:["glass","미끄러져 관을 떨어뜨렸습니다","땀이 난 손으로 급하게 뺐습니다.","유리는 마른 손이나 면장갑으로 잡습니다.",FIX.glass]},
+   {t:"뜨거워도 금방이니 맨손으로 얼른 뺀다",need:0,bad:["burn","손끝에 물집이 잡혔습니다","참을 만하다고 생각했습니다.","짧게 닿아도 화상은 생깁니다.",FIX.burn]}
+  ],
+  ok:"새 방전관으로 바꾸고 같은 순서로 다시 켰습니다. 앞의 기체와 선의 자리가 다릅니다.",
+  acts:[{t:"스위치를 끈다",hit:"h-sw",ok:function(){return F.off;}},
+        {t:"플러그를 뽑는다",hit:"h-plug",ok:function(){return F.unplug;}},
+        {t:"식으면 방전관을 뺀다 (면장갑을 끼면 \"미지근함\"부터, 맨손은 \"식어 있음\"까지 기다린다)",hit:"h-tube",ok:function(){return F.out;}},
+        {t:"새로 고른 방전관을 끼운다",hit:"h-tube",ok:function(){return F.out&&!!S.tube&&S.tube===S.gas&&S.tube!==F.old;}},
+        {t:"플러그를 꽂고 스위치를 켠다",hit:"h-plug",ok:function(){return F.out&&!!S.tube&&S.tube!==F.old&&lit();}}],
+  begin:function(){S.lights=true;S.spec=false;F.old=S.tube;},after:function(){S.lights=false;S.spec=true;}},
+ {title:"정리",text:"관찰을 마쳤습니다. 정리하면서 할 일을 고릅니다.",
+  items:[
+   {t:"스위치를 끄고 플러그를 뽑는다",need:1,bad:["spark","다음 시간 학생이 켜진 전극을 만졌습니다","끄지 않고 실험실을 나섰습니다.","정리의 첫 순서는 전원 차단입니다.",FIX.shock]},
+   {t:"방전관이 식은 뒤 전용 상자에 완충재와 함께 넣는다",need:1,bad:["glass","서랍 속에서 방전관이 깨졌습니다","다른 기구와 함께 서랍에 넣었습니다.","방전관은 칸이 나뉜 전용 상자에 보관합니다.",FIX.glass]},
+   {t:"전원 장치는 학생 손이 닿지 않는 잠금 장에 둔다",need:1,bad:["spark","쉬는 시간에 학생이 장치를 꺼내 켰습니다","실험대 위에 그대로 두었습니다.","고전압 장치는 교사만 꺼낼 수 있어야 합니다.",FIX.shock]},
+   {t:"깨진 관이 있으면 학생이 치우지 않게 하고 교사가 처리한다",need:1,bad:["glass","학생이 유리 조각을 줍다 손을 베었습니다","깨진 걸 본 학생이 먼저 치웠습니다.","파손 처리는 교사가 합니다. 수은 방전관이면 환기부터 합니다.",FIX.hg]},
+   {t:"다음 반도 쓰니 켜 둔 채로 둔다",need:0,bad:["burn","장치가 과열됐습니다","쉬는 시간 내내 켜져 있었습니다.","비는 시간에는 반드시 끕니다.",FIX.burn]}
+  ],
+  ok:"",
+  acts:[{t:"스위치를 끈다",hit:"h-sw",ok:function(){return !S.pow;}},
+        {t:"플러그를 뽑는다",hit:"h-plug",ok:function(){return !S.plug;}},
+        {t:"식은 방전관을 빼서 전용 상자에 넣는다",hit:"h-tube",ok:function(){return !S.pow&&!S.plug&&!S.tube;}}],
+  begin:function(){S.lights=true;S.spec=false;},after:function(){S.onT=0;}}
+];
+
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+var curItems=[];
+function snap(){return {plug:S.plug,pow:S.pow,tube:S.tube,gas:S.gas,lights:S.lights,spec:S.spec,heat:S.heat,onT:S.onT,broken:S.broken,gog:S.gog,glove:S.glove};}
+function restore(o){for(var k in o)S[k]=o[k];S.warned=false;}
+function showStep(keep){
+  var st=STEPS[S.step];
+  if(!keep)SNAP[S.step]=snap();
+  S.doing=false;F={};$("doBox").hidden=true;$("checks").hidden=false;$("nextBtn").hidden=false;
+  $("prevBtn").disabled=S.step===0;
+  gsay("그림의 콘센트, 전원 스위치, 스펙트럼관, 학생을 직접 눌러 볼 수 있습니다.");
+  $("stepDots").innerHTML=STEPS.map(function(_,i){return '<li class="'+(i<S.step?"done":(i===S.step?"now":""))+'"></li>';}).join("");
+  $("stepNo").textContent=(S.step+1)+"단계 / "+STEPS.length+"단계";
+  $("stepTitle").textContent=st.title;$("stepText").textContent=st.text;
+  $("gasPick").hidden=!st.pick;
+  if(st.pick)buildChips("gasChips",S.step===4?S.tube:null);
+  curItems=shuffle(st.items);
+  $("checks").innerHTML=curItems.map(function(it,i){return '<li><label for="ck'+i+'"><input type="checkbox" id="ck'+i+'"><span>'+it.t+'</span></label></li>';}).join("");
+  $("nextBtn").textContent=S.step===STEPS.length-1?"정리 끝내기":"이대로 진행";
+}
+function nextStep(){
+  var st=STEPS[S.step],i,it;
+  for(i=0;i<curItems.length;i++){it=curItems[i];if(!it.need&&$("ck"+i).checked){return incident(it.bad[0],it.bad[1],it.bad[2],it.bad[3],it.bad[4],function(){$("ck"+i).checked=false;});}}
+  for(i=0;i<curItems.length;i++){it=curItems[i];if(it.need&&!$("ck"+i).checked){if(it.bad[0]==="glass"&&S.step>0){/* 그림은 그대로 둔다 */}return incident(it.bad[0],it.bad[1],it.bad[2],it.bad[3],it.bad[4],null);}}
+  if(S.step===0&&(S.plug||S.pow)){
+    var live=S.plug&&S.pow;S.pow=false;S.plug=false;render();
+    return incident(live?"spark":"trip","점검했다고 표시했지만 실제는 달랐습니다",live?"전원이 켜진 채였습니다. 다음 단계에서 전극에 손이 닿았습니다.":"플러그가 꽂혀 있거나 스위치가 올라가 있었습니다. 다음 사람이 모르고 켤 뻔했습니다.","표시만 하고 그림의 플러그와 스위치는 그대로 두었습니다. 눈으로 보고 손으로 끊어야 점검입니다. 장치는 꺼 두었습니다.",live?FIX.shock:["스위치를 내리고 플러그를 뽑습니다.","시작 전에 전원 상태를 소리 내어 확인합니다."]);
+  }
+  if(st.acts){
+    S.doing=true;F={};st.begin();$("checks").hidden=true;$("gasPick").hidden=!st.pick;$("nextBtn").hidden=true;$("doBox").hidden=false;$("prevBtn").disabled=false;
+    $("stepText").textContent="표시는 맞았습니다. 이제 그림에서 직접 해 봅니다.";gsay("그림에서 깜박이는 점선 자리를 누릅니다.");
+    render();checkGoal();return;
+  }
+  st.apply();render();
+  finishStep();
+}
+function finishStep(){
+  var st=STEPS[S.step];
+  if(S.step===STEPS.length-1){
+    var msg=S.score>=90?"수칙을 거의 놓치지 않았습니다.":(S.score>=60?"몇 번 사고가 났습니다. 놓친 항목을 다시 떠올려 보세요.":"사고가 잦았습니다. 처음부터 한 번 더 해 보세요.");
+    return openOv(true,"실험을 안전하게 마쳤습니다","<p>안전 점수 <b>"+S.score+"점</b>. "+msg+"</p><h3>오늘의 세 가지</h3><ul><li>끼우고 빼는 일은 전원을 끊은 다음에 합니다.</li><li>켜는 사람은 한 명, 나머지는 관찰 구역에 섭니다.</li><li>끈 직후의 관은 뜨겁습니다. 식힌 뒤에 만집니다.</li></ul>","자유 관찰로 가기",function(){setMode("free");});
+  }
+  openOv(true,"통과",'<p>'+st.ok+'</p>',"다음 단계",function(){S.step++;showStep();});
+}
+$("nextBtn").addEventListener("click",nextStep);
+$("restartBtn").addEventListener("click",function(){reset();S.tube=null;addScore(0);showStep();render();});
+$("prevBtn").addEventListener("click",function(){
+  if(S.doing){restore(SNAP[S.step]);showStep(true);render();return;}
+  if(S.step===0)return;
+  S.step--;restore(SNAP[S.step]);showStep(true);render();
+});
+/* 직접 조작 단계 */
+function gsay(t,cls){var el=$("gtoast");el.textContent=t;el.className="toast"+(cls?" "+cls:"");}
+function syncDo(){
+  var hs=["h-tube","h-sw","h-plug","h-gog","h-glove"],i,want=null;
+  if(S.mode==="game"&&S.doing){
+    var acts=STEPS[S.step].acts;
+    $("todo").innerHTML=acts.map(function(a){var ok=a.ok();if(!ok&&!want)want=a;return '<li class="'+(ok?"ok":"")+'"><span>'+a.t+'</span></li>';}).join("");
+  }
+  var wid=want?want.hit:null;
+  if(want&&S.step===4&&want===STEPS[4].acts[4])wid=S.plug?"h-sw":"h-plug";
+  for(i=0;i<hs.length;i++)$(hs[i]).setAttribute("class","hit"+(hs[i]===wid?" want":""));
+}
+function checkGoal(){
+  if(S.mode!=="game"||!S.doing)return;
+  if(!S.pow)F.off=true;
+  if(F.off&&!S.plug)F.unplug=true;
+  if(!S.tube)F.out=true;
+  var st=STEPS[S.step];
+  for(var i=0;i<st.acts.length;i++)if(!st.acts[i].ok()){render();return;}
+  S.doing=false;st.after();render();
+  setTimeout(finishStep,450);
+}
+
+/* ---------- 기체 선택 ---------- */
+function buildChips(id,exclude){
+  var box=$(id);box.innerHTML="";
+  if(exclude&&S.gas===exclude){S.gas=ORDER[(ORDER.indexOf(exclude)+1)%ORDER.length];}
+  ORDER.forEach(function(k){
+    if(k===exclude)return;
+    var b=document.createElement("button");b.className="chip";b.type="button";b.setAttribute("aria-pressed",S.gas===k?"true":"false");
+    b.innerHTML='<i style="background:'+GAS[k].color+'"></i>'+GAS[k].name;
+    b.addEventListener("click",function(){pickGas(k,id);});box.appendChild(b);
+  });
+}
+function pickGas(k,id){
+  if(S.mode==="free"){
+    if(S.tube&&S.tube!==k)return say("방전관이 끼워져 있습니다. 먼저 빼고 나서 다른 기체를 고릅니다.","bad");
+    S.gas=k;buildChips(id);render();say(GAS[k].name+" 방전관을 골랐습니다.");
+  }else{
+    if(S.doing&&S.tube&&S.tube!==F.old&&S.tube!==k)return gsay("방전관이 끼워져 있습니다. 먼저 빼고 나서 다른 기체를 고릅니다.","bad");
+    S.gas=k;buildChips(id,S.step===4?(S.doing?F.old:S.tube):null);render();if(S.doing)gsay(GAS[k].name+" 방전관을 골랐습니다. 전극 사이를 눌러 끼웁니다.");}
+}
+
+/* ---------- 자유 관찰 ---------- */
+function say(t,cls){var el=$("toast");el.textContent=t;el.className="toast"+(cls?" "+cls:"");gsay(t,cls);}
+function syncFree(){
+  $("c-tube").textContent=S.tube&&!S.broken?"방전관 빼기":"방전관 끼우기";
+  $("c-plug").textContent=S.plug?"플러그 뽑기":"플러그 꽂기";
+  $("c-pow").textContent=S.pow?"스위치 내리기":"스위치 올리기";
+  $("c-light").textContent=S.lights?"실험실 조명 끄기":"실험실 조명 켜기";
+  $("c-spec").textContent=S.spec?"분광기 치우기":"분광기 대기";
+  $("c-cool").disabled=S.heat<.12||lit();
+}
+function actTube(){
+  if(S.plug&&S.pow){S.pow=false;render();return incident("spark","전원이 켜진 채 방전관에 손을 댔습니다","전극에 손이 닿아 감전됐습니다. 전원 장치는 꺼 두었습니다.","끼우고 빼는 일은 스위치를 끄고 플러그를 뽑은 다음에 합니다.",FIX.shock);}
+  if(!S.gog){return incident("glass","보안경 없이 유리관을 다뤘습니다","관을 잡다가 놓쳐 실험대에서 깨졌고, 조각이 얼굴 쪽으로 튀었습니다.","스펙트럼관은 얇은 유리입니다. 그림의 학생 얼굴을 눌러 보안경부터 씌웁니다.",FIX.glass);}
+  if(S.tube&&!S.broken){
+    if(S.heat>.45){return incident("burn","뜨거운 방전관을 잡았습니다","끈 지 얼마 안 된 관을 뽑다 손을 데었습니다. 면장갑으로는 이 온도를 막지 못합니다.","방전관 온도 표시가 내려갈 때까지 기다려야 합니다.",FIX.burn);}
+    if(S.heat>.12&&!S.glove){return incident("burn","미지근해 보이는 관을 맨손으로 잡았습니다","겉은 식은 것 같았지만 전극 쪽 유리는 아직 뜨거웠습니다. 손끝이 빨개졌습니다.","맨손이라면 \"식어 있음\"이 될 때까지 기다립니다. 면장갑을 끼면 \"미지근함\"부터 잡을 수 있습니다.",FIX.burn);}
+    S.tube=null;S.spec=false;render();say("방전관을 뺐습니다. 기체를 고르고 다시 끼울 수 있습니다.","fine");
+  }else{
+    if(S.mode==="game"&&S.doing&&S.step===4&&S.gas===F.old)return say("바꿀 기체를 먼저 고릅니다.","bad");
+    S.tube=S.gas;S.broken=false;S.heat=0;S.onT=0;S.warned=false;render();say(GAS[S.gas].name+" 방전관을 끼웠습니다.","fine");}
+}
+$("c-tube").addEventListener("click",actTube);
+function actPlug(){S.plug=!S.plug;if(!S.plug)S.onT=0;render();say(S.plug?(S.pow?"플러그를 꽂았습니다. 스위치가 켜져 있어 바로 전기가 들어갑니다. 스위치를 끄고 꽂는 것이 순서입니다.":"플러그를 꽂았습니다."):"플러그를 뽑았습니다.",S.plug&&S.pow?"bad":"");}
+$("c-plug").addEventListener("click",actPlug);
+function actPow(){
+  S.pow=!S.pow;if(!S.pow){S.onT=0;S.warned=false;}render();
+  if(S.pow&&!S.plug)say("스위치만 올렸습니다. 플러그가 뽑혀 있어 전기는 들어오지 않습니다. 이대로 플러그를 꽂으면 바로 켜집니다.");
+  else if(S.pow&&(!S.tube||S.broken))say("방전관 없이 켜면 전극이 그대로 드러납니다. 끄고 방전관부터 끼우세요.","bad");
+  else if(S.pow)say(S.lights?"빛이 납니다. 조명을 끄면 색이 더 잘 보입니다.":"빛이 납니다. 분광기를 대 보세요.","fine");
+  else say("전원을 껐습니다. 관은 아직 뜨거울 수 있습니다.");
+}
+$("c-pow").addEventListener("click",actPow);
+/* 그림을 직접 누르기 */
+function hit(id,fn){
+  var el=$(id),go=function(){
+    if(!$("ov").hidden)return;
+    if(S.mode==="quiz")return;
+    fn();checkGoal();
+  };
+  el.addEventListener("click",go);
+  el.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();go();}});
+}
+function actGog(){S.gog=!S.gog;render();say(S.gog?"학생이 보안경을 썼습니다.":"학생이 보안경을 벗었습니다. 유리관을 다루기 전에 다시 씁니다.",S.gog?"fine":"bad");}
+function actGlove(){S.glove=!S.glove;render();say(S.glove?"면장갑을 꼈습니다. 유리관이 미끄러지지 않고 미지근한 관도 잡을 수 있습니다. 감전은 막아 주지 못합니다.":"장갑을 벗었습니다.",S.glove?"fine":"");}
+hit("h-tube",actTube);hit("h-plug",actPlug);hit("h-sw",actPow);hit("h-gog",actGog);hit("h-glove",actGlove);
+$("c-light").addEventListener("click",function(){S.lights=!S.lights;render();say(S.lights?"조명을 켰습니다.":"조명을 껐습니다. 이동할 때는 다시 켭니다.");});
+$("c-spec").addEventListener("click",function(){S.spec=!S.spec;render();say(S.spec?(lit()?"분광기 안에 선이 보입니다. 아래 스펙트럼 창을 보세요.":"분광기를 댔지만 방전관이 꺼져 있습니다."):"분광기를 치웠습니다.");});
+$("c-cool").addEventListener("click",function(){S.heat=0;render();say("1~2분 기다렸습니다. 방전관이 식었습니다.","fine");});
+
+/* 시간 흐름: 자유 관찰에서만 */
+setInterval(function(){
+  if(S.mode==="quiz")return;
+  var on=lit();
+  if(on&&S.mode==="game"&&!S.doing){render();return;}
+  if(on){S.heat=Math.min(1,S.heat+.5*.035);S.onT+=.5;
+    if(S.onT>30&&!S.warned){S.warned=true;addScore(-5);say("연속 점등 30초를 넘겼습니다. 전원을 끄고 식혀 주세요. (설명서의 사용 시간을 따릅니다)","bad");}
+  }else{S.heat=Math.max(0,S.heat-.5*.012);}
+  render();
+},500);
+
+/* ---------- 개구쟁이 ---------- */
+var KID=[
+ {fx:"spark",pre:function(){S.plug=true;S.pow=true;if(!S.tube||S.broken){S.tube=S.gas;S.broken=false;}},
+  cap:"선생님이 칠판을 보는 사이, 켜져 있는 방전관의 전극을 손가락으로 건드렸습니다.",
+  q:"지금 가장 먼저 할 일은?",o:["전원 스위치를 끄고 플러그를 뽑는다","학생의 손을 잡아 떼어 낸다","손을 찬물에 씻게 한다"],a:0,
+  fb:"전원을 끊기 전에 맨손으로 잡으면 구하려는 사람도 감전됩니다. 전원 차단이 먼저입니다. 그다음 의식과 호흡을 확인하고 119와 보건 교사에게 알립니다.",
+  tip:"전극 가까이 가지 못하게 관찰 구역을 바닥에 표시하고, 켜고 끄는 일은 교사가 합니다.",post:function(){S.pow=false;}},
+ {fx:"burn",pre:function(){S.pow=false;S.heat=.9;if(!S.tube||S.broken){S.tube=S.gas;S.broken=false;}},
+  cap:"방금 끈 방전관을 \"제가 바꿀게요!\" 하며 맨손으로 뽑았습니다. 손끝이 빨갛게 됐습니다.",
+  q:"어떻게 처치할까요?",o:["얼음을 직접 대 준다","흐르는 찬물에 20분 이상 식힌다","연고를 두껍게 바르고 수업을 계속한다"],a:1,
+  fb:"화상은 흐르는 시원한 물로 충분히 식히는 것이 먼저입니다. 얼음을 직접 대면 조직이 더 상할 수 있습니다. 물집은 터뜨리지 않고 보건실로 보냅니다.",
+  tip:"끈 뒤 1~2분은 손대지 않는다는 규칙을 미리 알려 주고, 교체는 교사가 합니다.",post:function(){S.tube=null;S.spec=false;}},
+ {fx:"glass",pre:function(){S.pow=false;S.gas="Hg";S.tube="Hg";S.broken=false;},
+  cap:"수은 방전관을 구경하다가 팔꿈치로 쳐서 떨어뜨렸습니다. 관이 깨졌습니다.",
+  q:"수은 방전관이 깨졌습니다. 맞는 처리는?",o:["진공청소기로 빨아들인다","빗자루로 쓸어 일반 쓰레기통에 버린다","학생을 내보내 환기하고, 장갑을 끼고 종이와 테이프로 모아 밀폐 용기에 담는다"],a:2,
+  fb:"청소기와 빗자루는 수은을 공기 중으로 퍼뜨립니다. 환기가 먼저이고, 조각과 수은 방울은 빳빳한 종이와 테이프로 모아 밀폐합니다.",
+  tip:"방전관은 실험대 가장자리에 두지 않고, 쓰지 않는 관은 상자에 넣어 둡니다.",post:function(){S.broken=true;S.spec=false;}},
+ {fx:"spark",pre:function(){S.plug=true;S.pow=true;if(!S.tube||S.broken){S.tube=S.gas;S.broken=false;}},
+  cap:"\"여기가 제일 밝아요\" 하며 금속 자로 방전관을 가리키다가 자 끝이 위쪽 단자에 닿았습니다. \"딱\" 소리와 함께 작은 불꽃이 튀고, 학생이 손이 찌릿하다며 자를 떨어뜨렸습니다.",
+  q:"다시 일어나지 않게 하려면?",o:["자를 더 긴 것으로 바꾼다","실험 전에 금속 물건을 치우고, 관찰 구역 밖에서 분광기로만 보게 한다","가리킬 때는 금속 샤프를 쓰게 한다"],a:1,
+  fb:"금속은 전기가 지나갈 길이 됩니다. 손에 쥔 금속이 단자에 닿으면 맨손으로 만진 것과 같습니다. 실험대에서 금속 자, 클립, 샤프를 미리 치우고 손이 닿지 않는 거리에서 보게 하는 것이 예방입니다. 찌릿한 정도였더라도 감전으로 보고 상태를 확인합니다.",
+  tip:"준비 단계의 실험대 정리를 학생에게 맡기지 않고 교사가 한 번 더 봅니다.",post:function(){S.pow=false;}},
+ {fx:"glare",pre:function(){S.plug=true;S.pow=true;S.gas="Hg";S.tube="Hg";S.broken=false;S.lights=false;},
+  cap:"수은 방전관이 예쁘다며 코앞에서 한참 들여다봅니다. 눈이 따갑다고 합니다.",
+  q:"무엇이 문제였을까요?",o:["수은 방전관에서는 자외선도 나온다","방전관 빛이 너무 어두웠다","분광기를 쓰지 않아 선이 안 보였다"],a:0,
+  fb:"수은은 눈에 보이지 않는 자외선 영역에서도 강하게 빛납니다. 관찰은 짧게, 떨어져서, 분광기로 합니다. 눈이 계속 따가우면 안과로 보냅니다.",
+  tip:"수은 방전관은 시범 실험으로만 쓰고, 점등 시간을 짧게 잡습니다.",post:function(){S.pow=false;S.lights=true;}},
+ {fx:"trip",pre:function(){S.lights=false;},
+  cap:"불 꺼진 실험실에서 자리를 바꾸겠다고 뛰다가 가방 끈에 걸려 넘어졌습니다.",
+  q:"가장 먼저 할 일은?",o:["괜찮냐고 묻고 실험을 계속한다","조명을 켜고 실험을 멈춘 뒤 다친 곳을 확인한다","넘어진 학생을 바로 일으켜 세운다"],a:1,
+  fb:"어두운 상태에서는 다친 정도를 알 수 없습니다. 조명을 켜고, 장치 전원을 끄고, 다친 곳을 확인합니다. 머리를 부딪혔으면 함부로 일으키지 않습니다.",
+  tip:"조명을 끄기 전에 통로를 비우고, 불이 꺼진 동안은 자리에서 움직이지 않기로 약속합니다.",post:function(){S.lights=true;}},
+ {fx:"spark",pre:function(){S.plug=true;S.pow=false;},
+  cap:"손을 씻고 물기가 그대로인 채 \"제가 켤게요!\" 하며 스위치로 손을 뻗습니다.",
+  q:"예방 방법으로 가장 알맞은 것은?",o:["전원 조작은 교사만 하고, 실험 전 손의 물기를 닦게 한다","고무장갑을 끼고 켜게 한다","스위치에 테이프를 붙여 둔다"],a:0,
+  fb:"젖은 손은 전기가 훨씬 잘 통합니다. 고전압 장치의 전원 조작은 교사가 합니다. 일반 고무장갑은 절연 성능이 보장되지 않습니다.",
+  tip:"개수대와 고전압 장치를 멀리 두고, 실험대에 마른 수건을 놓아 둡니다.",post:function(){}}
+];
+var kidLast=-1;
+$("kidBtn").addEventListener("click",function(){
+  var i;do{i=Math.floor(Math.random()*KID.length);}while(i===kidLast);kidLast=i;var e=KID[i];
+  e.pre();S.kid=true;buildChips("gasChipsFree");render();
+  setTimeout(function(){
+    fx(e.fx);e.post();render();
+    var h='<p>'+e.cap+'</p><h3>'+e.q+'</h3><div class="opts">'+e.o.map(function(t,k){return '<button class="opt" data-k="'+k+'">'+t+'</button>';}).join("")+'</div><p class="qfeed" id="kfeed"></p>';
+    openOv(false,"개구쟁이가 사고를 쳤습니다",h,"자유 관찰로 돌아가기",function(){S.kid=false;render();say("개구쟁이를 자리로 돌려보냈습니다.");});
+    $("ovBtn").hidden=true;
+    Array.prototype.forEach.call($("ovBody").querySelectorAll(".opt"),function(b){
+      b.addEventListener("click",function(){
+        if($("ovBody").dataset.done)return;
+        var k=+b.dataset.k,ok=k===e.a;
+        if(ok){b.classList.add("right");addScore(5);$("ovBody").dataset.done="1";
+          $("kfeed").innerHTML="맞습니다. "+e.fb+"<br><b style='color:var(--accent)'>예방하려면</b> "+e.tip;$("ovBtn").hidden=false;$("ovBtn").focus();}
+        else{b.classList.add("wrong");b.disabled=true;addScore(-5);$("kfeed").textContent="다시 생각해 보세요. 그렇게 하면 상황이 더 나빠질 수 있습니다.";}
+      });
+    });
+    delete $("ovBody").dataset.done;
+  },700);
+});
+
+/* ---------- 퀴즈 ---------- */
+var QUIZ=[
+ {q:"방전관을 다른 기체로 바꾸려고 합니다. 순서로 알맞은 것은?",o:["전원 끄기 → 플러그 뽑기 → 식히기 → 교체","교체 → 전원 끄기 → 식히기","식히기 → 교체 → 전원 끄기"],a:0,e:"관을 빼면 전극이 드러납니다. 전원을 끊고, 식힌 다음 바꿉니다."},
+ {q:"학생이 켜져 있는 전극에 닿아 감전됐습니다. 가장 먼저 할 일은?",o:["학생을 끌어안아 떼어 낸다","전원을 차단한다","119에 전화한다"],a:1,e:"전원 차단이 먼저입니다. 끊기 전에 맨손으로 잡으면 함께 감전됩니다. 그 뒤 119와 보건 교사에게 알립니다."},
+ {q:"감전된 학생이 금방 괜찮다고 합니다. 어떻게 할까요?",o:["자리로 돌려보낸다","물을 마시게 하고 쉬게 한다","병원 진료를 받게 한다"],a:2,e:"몸속 화상이나 심장 이상은 겉으로 보이지 않고 나중에 나타날 수 있습니다."},
+ {q:"방전관 전원 장치의 출력 전압은 어느 정도일까요?",o:["건전지와 비슷한 수 V","콘센트와 같은 220 V","수천 V"],a:2,e:"제품에 따라 다르지만 관을 끼우지 않은 상태에서 5,000 V 안팎이 걸립니다. 그래서 전극에 닿지 않는 것이 가장 중요합니다."},
+ {q:"수은 방전관을 쓸 때 특히 조심할 점은?",o:["자외선이 나오므로 오래 들여다보지 않는다","빛이 약하므로 가까이서 본다","다른 관보다 오래 켜 둔다"],a:0,e:"수은은 자외선 영역에서도 빛을 냅니다. 짧게, 떨어져서 봅니다."},
+ {q:"암실에서 스펙트럼을 관찰하려고 합니다. 조명을 끄기 전에 할 일은?",o:["학생을 장치 앞으로 모은다","통로의 가방과 의자를 치우고 설 자리를 정한다","창문을 모두 연다"],a:1,e:"어두운 실험실에서 가장 흔한 사고는 걸려 넘어지는 것입니다."},
+ {q:"끈 직후의 방전관에 손을 데었습니다. 처치로 알맞은 것은?",o:["흐르는 찬물에 20분 이상 식힌다","얼음을 직접 댄다","물집을 터뜨리고 소독한다"],a:0,e:"식히는 것이 먼저입니다. 얼음을 직접 대거나 물집을 터뜨리지 않습니다."},
+ {q:"방전관 실험에서 학생에게 맡겨도 되는 일은?",o:["전원 켜고 끄기","방전관 교체","관찰 구역에서 분광기로 스펙트럼 보고 기록하기"],a:2,e:"전원 조작과 교체는 교사가 합니다. 학생은 떨어져서 관찰하고 기록합니다."}
+];
+var qDone=0,qRight=0;
+function buildQuiz(){
+  qDone=0;qRight=0;$("quizScore").textContent="";
+  $("quizList").innerHTML=QUIZ.map(function(Q,i){
+    return '<div class="q"><h3>'+(i+1)+". "+Q.q+'</h3><div class="opts">'+Q.o.map(function(t,k){return '<button class="opt" data-i="'+i+'" data-k="'+k+'">'+t+'</button>';}).join("")+'</div><p class="qfeed" id="qf'+i+'"></p></div>';
+  }).join("");
+}
+$("quizList").addEventListener("click",function(ev){
+  var b=ev.target.closest(".opt");if(!b)return;
+  var i=+b.dataset.i,k=+b.dataset.k,Q=QUIZ[i],box=b.parentNode;if(box.dataset.done)return;
+  box.dataset.done="1";qDone++;
+  Array.prototype.forEach.call(box.children,function(c,idx){c.disabled=true;if(idx===Q.a)c.classList.add("right");});
+  if(k===Q.a){qRight++;}else{b.classList.add("wrong");}
+  $("qf"+i).textContent=(k===Q.a?"맞습니다. ":"아쉽습니다. ")+Q.e;
+  if(qDone===QUIZ.length)$("quizScore").textContent=QUIZ.length+"문제 중 "+qRight+"문제를 맞혔습니다.";
+});
+$("quizReset").addEventListener("click",buildQuiz);
+
+/* ---------- 모드 ---------- */
+function setMode(m){
+  S.mode=m;
+  Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(t){t.setAttribute("aria-selected",t.dataset.mode===m?"true":"false");});
+  $("gamePanel").hidden=m!=="game";$("freePanel").hidden=m!=="free";$("quizPanel").hidden=m!=="quiz";
+  reset(true);
+  if(m==="game"){S.tube=null;showStep();}else{S.doing=false;S.gog=true;S.glove=true;}
+  if(m==="free"){buildChips("gasChipsFree");say("수소 방전관이 끼워져 있습니다. 플러그를 꽂고 전원을 켜 보세요.");}
+  if(m==="quiz"){buildQuiz();S.plug=true;S.pow=true;S.lights=false;S.spec=true;S.tube="Ne";S.gas="Ne";}
+  render();
+}
+Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(t){t.addEventListener("click",function(){setMode(t.dataset.mode);});});
+
+/* 모음으로 */
+var framed=false;try{framed=window.self!==window.top;}catch(e){framed=true;}
+if(framed)$("home").hidden=true;else $("home").addEventListener("click",function(){location.href="index.html";});
+
+setMode("game");
+})();
+</script><script id="m-js">
+function mFsEl(){return document.fullscreenElement||document.webkitFullscreenElement||null;}
+function mLock(){try{var o=screen.orientation;if(o&&o.lock){var p=o.lock("landscape");if(p&&p.catch)p.catch(function(){});}}catch(e){}}
+function mEnter(cb){var el=document.documentElement,rq=el.requestFullscreen||el.webkitRequestFullscreen,fired=false;
+  function fin(){if(fired)return;fired=true;var ok=!!mFsEl();if(ok)mLock();cb(ok);}
+  if(!rq){fired=true;cb(false);return;}
+  try{var p=rq.call(el);if(p&&p.then)p.then(function(){setTimeout(fin,50);},fin);setTimeout(fin,900);}catch(e){fin();}}
+function mExit(){try{var f=document.exitFullscreen||document.webkitExitFullscreen;if(f&&mFsEl())f.call(document);}catch(e){}}
+function mIsMobile(){try{return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(window.matchMedia("(pointer:coarse)").matches&&Math.min(screen.width,screen.height)<700);}catch(e){return false;}}
+
+(function(){
+  var bar=document.querySelector(".bar,.top");if(!bar)return;
+  var back=document.getElementById("home")||document.getElementById("btnBack");
+  var framed=false;try{framed=window.self!==window.top;}catch(e){framed=true;}
+  var hosted=false,on=false;
+  var sc=document.querySelector(".scene");
+  if(sc){var sw=document.createElement("p");sw.className="m-swipe";sw.textContent="← 그림을 옆으로 밀어서 봅니다 →";
+    var host=sc.parentNode.classList.contains("wrap")?sc:sc.parentNode;
+    var box=sc;
+    if(host===sc){var sv=sc.querySelector("svg");box=document.createElement("div");box.className="m-scroll";sc.insertBefore(box,sv);box.appendChild(sv);sc.classList.add("m-noscroll");sc.insertBefore(sw,box.nextSibling);}
+    else host.insertBefore(sw,sc.nextSibling);
+    var cen=function(){if(box.scrollWidth>box.clientWidth+4)box.scrollLeft=(box.scrollWidth-box.clientWidth)/2;};
+    setTimeout(cen,60);window.addEventListener("resize",function(){setTimeout(cen,60);});}
+  (function(){
+    var mq=window.matchMedia("(orientation:landscape) and (max-height:560px)"),root=document.documentElement;
+    var side=document.querySelector(".side")||document.getElementById("panel"),stage=document.querySelector(".stage");
+    var svg=sc&&sc.querySelector("svg"),ov=document.getElementById("ov"),dlg=document.getElementById("dlg");
+    if(!side)return;
+    if(!stage&&sc){stage=sc;root.classList.add("m-panel");}
+    function optics(){var op=side.querySelector(".optics");if(!op){side.classList.remove("m-opt-on");return;}
+      if(side.querySelector(".m-optbtn"))return;
+      var ob=document.createElement("button");ob.type="button";ob.className="m-optbtn";
+      var lab=function(){ob.textContent=side.classList.contains("m-opt-on")?"← 부품 고르기":"빛이 지나가는 길 보기";};lab();
+      ob.onclick=function(){side.classList.toggle("m-opt-on");lab();fit();};
+      var h=side.querySelector("h2");side.insertBefore(ob,h?h.nextSibling:side.firstChild);}
+    var Z0=.92,Z1=1.34,cur=0,first=null,pager=null,busy=false,tm=0;
+    function vis(el){return Array.prototype.filter.call(el.children,function(c){return !c.hidden&&c.offsetParent!==null;});}
+    function setZ(l,z){l.forEach(function(c){c.style.zoom=z;});}
+    function over(el){return el.scrollHeight>el.clientHeight;}
+    function search(test,apply,lo,hi){apply(hi);if(!test())return hi;apply(lo);if(test())return lo;
+      for(var i=0;i<6;i++){var m=(lo+hi)/2;apply(m);if(test())hi=m;else lo=m;}lo=Math.round(lo*985)/1000;apply(lo);return lo;}
+    function quiz(on){
+      var qs=side.querySelectorAll(".q"),card=qs.length?qs[0].closest(".card"):null,show=on&&card&&!card.hidden;
+      root.classList.toggle("m-quiz",!!(show&&stage));
+      if(!qs.length)return;
+      if(qs[0]!==first){first=qs[0];cur=0;}
+      if(cur>=qs.length)cur=qs.length-1;
+      Array.prototype.forEach.call(qs,function(q,i){q.classList.toggle("m-cur",i===cur);});
+      if(!pager||!pager.parentNode){pager=document.createElement("div");pager.className="m-pager";
+        pager.innerHTML="<button type='button'>← 앞 문제</button><span></span><button type='button'>다음 문제 →</button>";
+        pager.firstChild.onclick=function(){cur--;fit();};pager.lastChild.onclick=function(){cur++;fit();};
+        first.parentNode.parentNode.insertBefore(pager,first.parentNode.nextSibling);}
+      var t=(cur+1)+" / "+qs.length;if(pager.children[1].textContent!==t)pager.children[1].textContent=t;
+      pager.firstChild.disabled=cur<=0;pager.lastChild.disabled=cur>=qs.length-1;
+    }
+    function fit(){
+      if(busy)return;busy=true;
+      var on=mq.matches;root.classList.toggle("m-land",on);quiz(on);optics();
+      var gt=document.getElementById("gtoast"),gc=document.getElementById("gasCard"),sp=stage&&stage.querySelector(".spec");
+      if(gt&&sp){if(!gt.m0){gt.m0=gt.parentNode;gt.m1=gt.nextSibling;}
+        if(on&&gt.parentNode!==stage)stage.insertBefore(gt,sp);else if(!on&&gt.parentNode===stage)gt.m0.insertBefore(gt,gt.m1);
+        var gp=document.getElementById("gamePanel");gt.style.display=(on&&gp&&gp.hidden)?"none":"";}
+      if(gc&&sp){if(!gc.m0)gc.m0=gc.parentNode;
+        if(on&&gc.parentNode!==sp)sp.appendChild(gc);else if(!on&&gc.parentNode===sp)gc.m0.appendChild(gc);}
+      if(!on){setZ(Array.prototype.slice.call(side.children),"");if(svg)svg.style.maxHeight="";var c0=document.querySelector(".spec canvas");if(c0)c0.style.maxHeight="";if(dlg)dlg.style.zoom="";root.removeAttribute("data-mz");}
+      else{
+        var h2=side.id==="panel"&&side.querySelector("h2");if(h2)h2.classList.toggle("m-hide",!!side.querySelector(".seg"));
+        var cv=stage&&stage.querySelector(".spec canvas"),fx=(sc&&sc.offsetParent!==null)?svg:(cv&&cv.offsetParent!==null?cv:null);
+        if(cv&&fx!==cv)cv.style.maxHeight="";
+        if(stage&&fx&&stage.offsetParent!==null){
+          fx.style.maxHeight="";var h=fx.getBoundingClientRect().height,room=stage.clientHeight-(stage.scrollHeight-h)-2;
+          fx.style.maxHeight=Math.max(fx===cv?50:130,Math.floor(room))+"px";}
+        var l=vis(side),z=search(function(){return over(side);},function(v){setZ(l,v);},Z0,Z1);
+        root.setAttribute("data-mz",z.toFixed(2)+(over(side)?" over":""));
+        if(ov&&dlg&&!ov.hidden){search(function(){return over(dlg)||dlg.getBoundingClientRect().height>window.innerHeight-8;},function(v){dlg.style.zoom=v;},.72,1.3);}
+      }
+      setTimeout(function(){busy=false;},0);
+    }
+    function later(){clearTimeout(tm);tm=setTimeout(fit,50);}
+    var spec=stage&&stage.querySelector(".spec"),mt=stage&&stage.querySelector(".meters");
+    if(spec&&mt){var sb=document.createElement("button");sb.type="button";sb.className="m-specbtn";sb.textContent="스펙트럼 보기";
+      sb.onclick=function(){var v=stage.classList.toggle("m-spec-on");sb.textContent=v?"장치 보기":"스펙트럼 보기";fit();};mt.appendChild(sb);}
+    var o={subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["hidden","class"]};
+    var mo=new MutationObserver(later);mo.observe(side,o);
+    if(stage)Array.prototype.forEach.call(stage.children,function(c){if(c!==sc&&!c.contains(sc)&&!c.querySelector("svg"))mo.observe(c,o);});
+    if(ov)mo.observe(ov,o);
+    ["gtoast","gasCard"].forEach(function(i){var e=document.getElementById(i);if(e)mo.observe(e,o);});
+    Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(t){t.addEventListener("click",later);});
+    window.addEventListener("resize",later);if(mq.addEventListener)mq.addEventListener("change",later);
+    window.mFit=fit;setTimeout(fit,80);window.addEventListener("load",later);
+  })();
+  var b=document.createElement("button");b.type="button";b.className="m-fs";b.textContent="전체화면";
+  bar.appendChild(b);
+  if(back&&/모음/.test(back.textContent))back.textContent="← 첫 화면";
+  function paint(){b.textContent=on?"전체화면 끝":"전체화면";b.setAttribute("aria-pressed",on?"true":"false");if(hosted&&back)back.hidden=!on;}
+  function post(m){try{window.parent.postMessage(m,"*");}catch(e){}}
+  b.addEventListener("click",function(){
+    if(hosted){post({lab:"fs"});return;}
+    if(mFsEl()){mExit();return;}
+    mEnter(function(ok){if(!ok){b.textContent="이 브라우저는 전체화면을 지원하지 않습니다";setTimeout(paint,2500);}});
+  });
+  if(back&&framed)back.addEventListener("click",function(){if(hosted)post({lab:"home"});});
+  function ch(){if(!hosted){on=!!mFsEl();paint();}}
+  document.addEventListener("fullscreenchange",ch);document.addEventListener("webkitfullscreenchange",ch);
+  window.addEventListener("message",function(e){var d=e.data;if(!d||d.labHost!==1)return;hosted=true;on=!!d.fs;paint();});
+  if(framed)post({lab:"hello"});
+})();
+</script>
+</body>
+</html>

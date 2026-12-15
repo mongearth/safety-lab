@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>레이저 간섭 안전 실험실</title>
+<meta name="claude:search" content="이중 슬릿에 의한 빛의 간섭 실험을 화면에서 미리 해 보는 안전 시뮬레이션입니다. 레이저 보안경, 반사물 치우기, 광선 높이, 빔 스토퍼, 슬릿 바꾸기와 정리 순서를 단계별로 익히고, 파장과 슬릿 간격을 바꾸며 무늬 간격을 봅니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0f1418; --panel:#182028; --panel-2:#1f2a34; --line:#2c3a47;
+  --ink:#e8eef2; --muted:#93a3b0; --accent:#ffb020; --ok:#3ecf8e; --danger:#ff5d5d; --sky:#6fb7ff;
+  --font-display:"Do Hyeon","Malgun Gothic",sans-serif;
+  --font-body:"IBM Plex Sans KR","Malgun Gothic",sans-serif;
+  /* layout: 왼쪽에 실험대와 스펙트럼, 오른쪽에 단계 안내. 좁은 화면에서는 위아래로 쌓는다 */
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.55;display:flex;flex-direction:column}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:10px 18px;border-bottom:1px solid var(--line);background:var(--panel)}
+.bar h1{font-family:var(--font-display);font-weight:400;font-size:24px;margin:0;letter-spacing:.01em}
+.bar h1 span{color:var(--accent)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tab{border:1px solid var(--line);background:transparent;padding:6px 14px;border-radius:4px;color:var(--muted)}
+.tab[aria-selected="true"]{background:var(--accent);color:#1a1300;border-color:var(--accent);font-weight:600}
+.score{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted)}
+.score b{color:var(--ink);font-size:20px;font-family:var(--font-display);font-weight:400}
+.home{border:0;background:none;color:var(--sky);padding:4px 0;text-decoration:underline}
+.wrap{flex:1;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;padding:16px 18px;max-width:1500px;width:100%;margin:0 auto}
+@media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.stage,.side{min-width:0;display:flex;flex-direction:column;gap:12px}
+.scene{position:relative;background:#0a0e11;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.scene svg{display:block;width:100%;height:auto}
+.scene.shake{animation:shake .45s}
+@keyframes shake{0%,100%{transform:none}20%{transform:translate(-6px,2px)}40%{transform:translate(5px,-3px)}60%{transform:translate(-4px,1px)}80%{transform:translate(3px,-1px)}}
+.flash{position:absolute;inset:0;pointer-events:none;opacity:0}
+.flash.go{animation:flash .7s}
+@keyframes flash{0%{opacity:0}12%{opacity:.9}100%{opacity:0}}
+.meters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:520px){.meters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.meter{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:13px;color:var(--muted)}
+.meter b{display:block;font-size:15px;color:var(--ink);font-weight:600}
+.meter.on b{color:var(--accent)} .meter.hot b{color:var(--danger)}
+.track{height:5px;background:var(--line);border-radius:3px;margin-top:5px;overflow:hidden}
+.track i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s linear}
+.meter.hot .track i{background:var(--danger)}
+.spec{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 14px}
+.spec h2,.card h2{font-family:var(--font-display);font-weight:400;font-size:20px;margin:0 0 6px;text-wrap:balance}
+.spec canvas{display:block;width:100%;height:118px;background:#000;border-radius:3px}
+.spec .row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:8px;font-size:14px;color:var(--muted)}
+.spec .row label{display:flex;gap:6px;align-items:center}
+.lines{font-variant-numeric:tabular-nums}
+.lines b{color:var(--ink);font-weight:500}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px}
+.card p{margin:0 0 10px}
+.step-no{font-family:var(--font-display);color:var(--accent);font-size:15px;letter-spacing:.04em}
+.steps{display:flex;gap:4px;margin:0 0 10px;padding:0;list-style:none}
+.steps li{flex:1;height:6px;background:var(--line);border-radius:3px}
+.steps li.done{background:var(--ok)} .steps li.now{background:var(--accent)}
+.checks{display:flex;flex-direction:column;gap:6px;margin:0 0 12px;padding:0;list-style:none}
+.checks label{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--panel-2);cursor:pointer}
+.checks input{margin-top:5px;accent-color:var(--accent);width:16px;height:16px;flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.chip{border:1px solid var(--line);background:var(--panel-2);padding:6px 12px;border-radius:999px;font-size:14px}
+.chip[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:600}
+.chip i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:baseline}
+.btn{border:1px solid var(--accent);background:var(--accent);color:#1a1300;font-weight:700;padding:9px 18px;border-radius:4px}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line);font-weight:500}
+.btn.imp{background:transparent;color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.ctrls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.ctrls .btn{padding:9px 8px}
+.hint{font-size:14px;color:var(--muted)}
+.good{border-left:4px solid var(--ok);padding-left:12px;margin:0 0 12px}
+.toast{font-size:14px;border-left:4px solid var(--accent);background:var(--panel-2);padding:8px 12px;border-radius:0 4px 4px 0;min-height:40px}
+.toast.bad{border-left-color:var(--danger)} .toast.fine{border-left-color:var(--ok)}
+.overlay{position:fixed;inset:0;background:rgba(5,8,10,.78);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.overlay[hidden]{display:none}
+.dialog{background:var(--panel);border:1px solid var(--danger);border-top:6px solid var(--danger);border-radius:6px;max-width:560px;width:100%;padding:18px 20px;max-height:90%;overflow:auto}
+.dialog.calm{border-color:var(--ok)}
+.dialog h2{font-family:var(--font-display);font-weight:400;font-size:26px;margin:0 0 8px;color:var(--danger);text-wrap:balance}
+.dialog.calm h2{color:var(--ok)}
+.dialog h3{font-size:15px;margin:12px 0 4px;color:var(--accent)}
+.dialog p,.dialog li{margin:0 0 6px}
+.dialog ul{margin:0;padding-left:20px}
+.opts{display:flex;flex-direction:column;gap:6px;margin:8px 0 10px}
+.opt{text-align:left;border:1px solid var(--line);background:var(--panel-2);padding:9px 12px;border-radius:4px}
+.opt.right{border-color:var(--ok);color:var(--ok)} .opt.wrong{border-color:var(--danger);color:var(--danger)}
+.qfeed{min-height:24px;font-size:15px}
+.q{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.q:first-of-type{border-top:0;margin-top:0;padding-top:0}
+.q h3{font-size:16px;margin:0 0 6px;font-weight:600}
+footer{padding:8px 18px 14px;color:var(--muted);font-size:12.5px;text-align:center}
+[hidden]{display:none !important}
+@media (prefers-reduced-motion:reduce){.scene.shake,.flash.go{animation:none}.kid{transition:none !important}}
+.kid{transition:transform .5s cubic-bezier(.2,.8,.3,1)}
+.hit{fill:transparent;stroke:transparent;stroke-width:2.5;stroke-dasharray:6 5;cursor:pointer;outline:none}
+.hit:hover,.hit:focus-visible{stroke:#ffb020}
+.hit.want{stroke:#ffb020;animation:want 1.2s ease-in-out infinite}
+@keyframes want{50%{stroke-opacity:.2}}
+@media (prefers-reduced-motion:reduce){.hit.want{animation:none}}
+.todo li{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--panel-2)}
+.todo li::before{content:"○";color:var(--muted);flex:none}
+.todo li.ok{border-color:var(--ok)} .todo li.ok::before{content:"✓";color:var(--ok)}
+
+.s-say{font-size:15px;font-weight:600;fill:#e8eef2;paint-order:stroke;stroke:#0a0e11;stroke-width:4px}
+.s-say.bad{fill:#ff9a9a}.s-say.good{fill:#8ce8bd}
+#acts{margin:0 0 12px}
+.frow{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 10px}
+.frow input[type=range]{flex:1;min-width:140px;accent-color:var(--accent)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0 0 12px;font-variant-numeric:tabular-nums}
+.kv dt{color:var(--muted)}.kv dd{margin:0;font-weight:600}
+.found{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.found li{border-left:4px solid var(--ok);background:var(--panel-2);padding:6px 10px;border-radius:0 4px 4px 0;font-size:14.5px}
+</style><style id="m-css">
+.m-fs{border:1px solid var(--line);background:transparent;color:var(--ink);padding:5px 10px;border-radius:4px;font-size:14px;white-space:nowrap;flex:none}
+@media (max-width:1000px),(pointer:coarse){
+  .scene svg text[font-size="8.5"],.scene svg text[font-size="9"]{font-size:12px}
+  .scene svg text[font-size="10"],.scene svg text[font-size="11"]{font-size:15px}
+  .scene svg text[font-size="12"],.scene svg text[font-size="13"]{font-size:15px}
+  .scene svg text[font-size="14"],.scene svg text[font-size="15"]{font-size:16px}
+  .scene svg .lbl{font-size:17px}.scene svg .s-say{font-size:18px}.o-t{font-size:14px}
+  .scene svg #fxT{font-size:12px}
+  .hint,.toast,.meter{font-size:15px}.meter b{font-size:16px}footer,.foot{font-size:13px}
+}
+@media (pointer:coarse){
+  .chip,.tab,.btn,.opt,.m-fs{min-height:40px}
+  input[type=range]{min-height:34px}
+}
+.m-swipe,.m-specbtn,.m-optbtn{display:none}
+.top .m-fs{margin-left:auto}
+body{counter-reset:mt}.tab::before{counter-increment:mt;content:counter(mt) ". ";opacity:.75}
+@media (orientation:portrait) and (max-width:700px){
+  .scene,.m-scroll{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+  .scene.m-noscroll{overflow:hidden}
+  .scene svg{width:165%;max-width:none;max-height:none;height:auto}
+  .scene .flash{right:auto;width:165%}
+  .m-swipe{display:block;text-align:center;font-size:14px;color:var(--muted);margin:-6px 0 0}
+  .m-noscroll .m-swipe{margin:4px 0}
+  .bar,.top{gap:6px 10px;padding:8px 12px}.bar h1,.top h1{font-size:20px}
+  .wrap{padding:10px 12px;gap:10px}
+}
+@media (orientation:landscape) and (max-height:560px){
+  html,body{height:100%;overflow:hidden}
+  body{font-size:15px;line-height:1.45}
+  .bar,.top{flex-wrap:nowrap;gap:4px 8px;padding:4px 8px;overflow-x:auto;scrollbar-width:none}
+  .bar h1,.top h1{font-size:16px;white-space:nowrap;margin:0}
+  .bar h1 span{display:none}
+  .tabs{flex-wrap:nowrap;flex:none}
+  .tab{padding:4px 9px;font-size:14px;white-space:nowrap;min-height:34px}
+  .score{font-size:13px;white-space:nowrap;flex:none}.score b{font-size:16px}
+  .m-fs,.home,.linkbtn{min-height:34px;padding:3px 8px;font-size:13px;white-space:nowrap;flex:none}
+  .wrap{flex:1 1 0;min-height:0;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px;padding:6px 8px;align-items:stretch}
+  .stage>*,.side>*{flex:none}
+  .wrap>*{min-height:0;overflow-y:auto;overflow-x:hidden;gap:6px;-webkit-overflow-scrolling:touch;padding-bottom:6px}
+  .scene svg{width:auto;max-width:100%;max-height:calc(100vh - 92px);margin:0 auto}
+  .card,.spec{padding:8px 10px}
+  .spec h2,.card h2{font-size:17px}
+  .dialog{padding:12px 14px;max-height:96%}.dialog h2{font-size:20px}
+  footer{display:none}
+  .scene svg text[font-size="8.5"],.scene svg text[font-size="9"]{font-size:13px}
+  .scene svg text[font-size="10"],.scene svg text[font-size="11"],.scene svg text[font-size="12"],.scene svg text[font-size="13"]{font-size:16.5px}
+  .scene svg text[font-size="14"],.scene svg text[font-size="15"]{font-size:17px}
+  .scene svg .lbl{font-size:18px}.scene svg .s-say{font-size:19px}
+  .side .card>p.hint,.side .steps,.spec .hint,.side #stepD{display:none}
+  .wrap{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)}
+  .side .step-no{display:inline;margin-right:8px;font-size:13px}.side #stepT,.side #stepTitle{display:inline;font-size:18px}
+  .side #acts,.side #checks{margin-top:6px}
+  .side .btn{padding:6px 12px;min-height:36px}
+  .card,.spec{padding:6px 10px}
+  .card p{margin:0 0 6px}.card h2,.spec h2{margin:0 0 4px}
+  .opts{gap:4px}.opt{padding:5px 10px;line-height:1.3}
+  .toast{min-height:0;padding:5px 10px;font-size:16px;line-height:1.35}
+  .meters{gap:4px;grid-template-columns:repeat(5,minmax(0,1fr))}.meter{padding:3px 6px;font-size:13px;line-height:1.25}.meter b{font-size:14px}.meter .track{display:none}
+  .m-specbtn{display:block;border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:4px;font-size:14px;font-weight:600;padding:3px 6px;line-height:1.25}
+  .stage:not(.m-spec-on) .spec{display:none}.stage.m-spec-on .scene{display:none}
+  .spec{padding:6px 10px}.spec canvas{width:100%}
+  .side #gamePanel:not([hidden])~#gasCard,.side #stepText,.side #freePanel>p:first-of-type{display:none}
+  .checks li{padding:0}.checks{gap:4px;margin:4px 0}.checks label{padding:5px 10px}
+  .side .toast{font-size:15px;padding:4px 10px}
+  #panel .seg{display:inline-flex;margin:0 8px 6px 0;vertical-align:top}
+  #panel>h2.m-hide{display:none}
+  #panel .chk li{padding-top:2px;padding-bottom:2px}#panel .m-optbtn{vertical-align:middle;margin:0 0 4px}
+  .side #quizPanel>p.hint{display:none}
+  .stage>#gtoast{order:0}.spec>#gasCard{margin-top:6px;border:0;padding:0;background:none}
+  .bar,.top{padding:2px 8px}
+  .m-panel .wrap{grid-template-columns:minmax(0,.66fr) minmax(0,1.34fr)}
+  #panel .lead{display:none}#panel h2{font-size:19px;margin:0 0 4px}
+  #panel .chips{gap:4px}#panel .chk li{padding-top:4px;padding-bottom:4px}
+  .m-optbtn{display:inline-block;border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:4px;font-size:14px;font-weight:600;padding:4px 10px;margin:0 0 6px;min-height:34px}
+  #panel:not(.m-opt-on) .optics{display:none}#panel.m-opt-on .chips,#panel.m-opt-on .chips+div{display:none}
+  .dialog{max-width:780px}
+  .m-quiz .stage{display:none}.m-quiz .wrap{grid-template-columns:minmax(0,1fr)}
+  .m-quiz .q .opts{display:grid;grid-template-columns:1fr 1fr}
+  .m-land .q{display:none;border:0;margin:0;padding:0}.m-land .q.m-cur{display:block}
+  .m-pager button{border:1px solid var(--line);background:var(--panel-2,transparent);color:var(--ink);padding:6px 14px;border-radius:4px;min-height:38px;font-size:15px}
+  .m-pager button:disabled{opacity:.4}.m-pager span{font-weight:600}
+}
+.m-pager{display:none;align-items:center;gap:10px;margin-top:8px}
+@media (orientation:landscape) and (max-height:560px){.m-pager{display:flex}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1>레이저 간섭 <span>안전 실험실</span></h1>
+  <div class="tabs" role="tablist" aria-label="활동 선택">
+    <button class="tab" role="tab" aria-selected="true" data-mode="game">안전 실험 게임</button>
+    <button class="tab" role="tab" aria-selected="false" data-mode="free">자유 실험</button>
+    <button class="tab" role="tab" aria-selected="false" data-mode="quiz">대처 퀴즈</button>
+  </div>
+  <div class="score">안전 점수 <b id="score">100</b></div>
+  <button class="home" id="home">← 모음으로</button>
+</header>
+<main class="wrap">
+  <section class="stage" aria-label="실험 장면">
+    <div class="scene" id="scene"><svg viewBox="0 0 640 400" role="img" aria-label="레이저, 이중 슬릿, 스크린이 한 줄로 놓인 실험대 그림">
+<rect width="640" height="400" fill="#1b232b"/>
+<g stroke="#232d37"><line x1="0" y1="110" x2="640" y2="110"/></g>
+<g id="stu" transform="translate(596,318) scale(1.5)">
+  <rect x="-17" y="-40" width="34" height="46" rx="9" fill="#3d7bd9"/>
+  <path d="M-17 -30 q-12 10 -10 26" fill="none" stroke="#3d7bd9" stroke-width="9" stroke-linecap="round"/>
+  <path d="M17 -30 q12 10 10 26" fill="none" stroke="#3d7bd9" stroke-width="9" stroke-linecap="round"/>
+  
+  <circle cx="0" cy="-60" r="18" fill="#f1c7a3"/>
+  <path d="M-18 -64 a18 18 0 0 1 36 0 q-10 -10 -18 -4 q-8 -6 -18 4z" fill="#2b2f36"/>
+  <g id="gog"><rect x="-13" y="-66" width="26" height="11" rx="4" fill="#7dff9a" opacity=".6" stroke="#1b1f24" stroke-width="1.5"/></g>
+  <g id="stuEyes" fill="#1b1f24"><circle cx="-6" cy="-60" r="2.2"/><circle cx="6" cy="-60" r="2.2"/></g>
+  <g id="stuX" stroke="#1b1f24" stroke-width="2" stroke-linecap="round" style="display:none"><path d="M-9 -63 l6 6 m0 -6 l-6 6"/><path d="M3 -63 l6 6 m0 -6 l-6 6"/></g>
+  <path id="stuMouth" d="M-6 -56 H6" transform="translate(0,4)" fill="none" stroke="#1b1f24" stroke-width="2" stroke-linecap="round"/>
+</g>
+<text id="stuSay" x="634" y="188" text-anchor="end" class="s-say"></text>
+<rect y="300" width="640" height="100" fill="#4a3b2c"/><rect y="300" width="640" height="6" fill="#5d4a36"/>
+<line x1="130" y1="228" x2="560" y2="228" stroke="#93a3b0" stroke-width="1.5" stroke-dasharray="4 6"/>
+<text x="136" y="220" font-size="11" fill="#93a3b0">앉은 학생의 눈높이</text>
+<text id="eyeT" x="20" y="40" font-size="14" font-weight="600" fill="#ff9a9a"></text>
+<rect id="stand" x="82" y="236" width="10" height="66" fill="#6b7a86"/><rect x="62" y="296" width="50" height="8" rx="3" fill="#48555f"/>
+<g id="laser"><g id="hand"><ellipse cx="78" cy="242" rx="20" ry="9" fill="#f1c7a3"/></g>
+  <rect x="56" y="219" width="62" height="18" rx="5" fill="#20272d" stroke="#000"/><rect x="112" y="223" width="8" height="10" fill="#8a949c"/><circle id="led" cx="68" cy="228" r="4" fill="#3a444c"/></g>
+<text x="86" y="330" text-anchor="middle" font-size="12" fill="#e8eef2">레이저</text>
+<rect x="296" y="180" width="8" height="122" fill="#0d1215" stroke="#48555f"/><text x="300" y="330" text-anchor="middle" font-size="12" fill="#e8eef2">이중 슬릿</text>
+<g id="refl"><rect x="400" y="190" width="8" height="112" fill="#bfe3f5" stroke="#e8eef2"/><ellipse cx="444" cy="296" rx="14" ry="5" fill="#c9d3da" stroke="#6b7a86"/><text x="420" y="330" text-anchor="middle" font-size="12" fill="#ffb020">거울, 시계</text></g>
+<g id="stopper"><rect x="496" y="166" width="10" height="136" fill="#d7dde1" stroke="#6b7a86"/><text x="502" y="330" text-anchor="middle" font-size="12" fill="#e8eef2">스크린</text></g>
+<g id="beam"></g>
+<rect class="hit" data-act="fixd low on off off2 lock" tabindex="0" role="button" aria-label="레이저" x="48" y="206" width="84" height="104" rx="8"/><rect class="hit" data-act="chg" tabindex="0" role="button" aria-label="이중 슬릿" x="280" y="176" width="40" height="130" rx="8"/><rect class="hit" data-act="refl" tabindex="0" role="button" aria-label="거울과 시계" x="388" y="186" width="74" height="122" rx="8"/><rect class="hit" data-act="stop side rec" tabindex="0" role="button" aria-label="스크린" x="478" y="160" width="46" height="148" rx="8"/><rect class="hit" data-act="gog gogoff" tabindex="0" role="button" aria-label="학생" x="562" y="196" width="70" height="110" rx="8"/><g id="fxG" style="display:none" transform="translate(340,120)"><path d="M0 -34 L9 -12 L33 -16 L15 2 L30 24 L6 14 L-4 36 L-10 12 L-34 16 L-16 -2 L-28 -24 L-6 -14 Z" fill="#ffb020" stroke="#1a1300" stroke-width="2"/><text id="fxT" y="5" text-anchor="middle" font-size="12" font-weight="700" fill="#1a1300"></text></g>
+</svg><div class="flash" id="flash"></div></div>
+    <div class="toast" id="toast" role="status"></div>
+    
+  </section>
+  <section class="side" aria-label="안내">
+    <div class="card" id="gameCard">
+      <div class="step-no" id="stepNo"></div>
+      <ol class="steps" id="stepBar"></ol>
+      <h2 id="stepT"></h2>
+      <p id="stepD"></p>
+      <p class="hint">할 일을 순서대로 누릅니다. 그림에서 깜박이는 곳을 눌러도 됩니다. 하면 안 되는 일도 섞여 있습니다.</p>
+      <div class="opts" id="acts"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="next">다음 단계</button><button class="btn imp" id="kidBtn">개구쟁이 등장!</button></div>
+    </div>
+    <div class="card" id="freeCard" hidden><h2>자유 실험</h2>
+<p class="hint">무늬 간격 = 파장 × 거리 ÷ 슬릿 간격.</p>
+<div class="frow"><span>레이저</span><button class="chip" data-free="lam650" data-lam="650">빨강 650 nm</button><button class="chip" data-free="lam532" data-lam="532">초록 532 nm</button></div>
+<div class="frow"><label for="rD">슬릿 간격</label><input type="range" id="rD" min="0.1" max="0.5" step="0.05" value="0.2"><b id="fD">0.20 mm</b></div>
+<div class="frow"><label for="rL">스크린 거리</label><input type="range" id="rL" min="1" max="3" step="0.5" value="2"><b id="fL">2.0 m</b></div>
+<svg id="fr" viewBox="0 0 300 46" style="display:block;width:100%;height:60px;border-radius:3px;margin:0 0 8px" aria-hidden="true"></svg>
+<dl class="kv"><dt>무늬 간격</dt><dd id="fDx">6.5 mm</dd></dl>
+<div class="frow"><button class="btn" data-free="on" id="fOn">레이저 켜기</button><button class="btn ghost" data-free="gogt" id="fGog">보안경 벗기</button></div>
+<div class="frow"><button class="btn ghost" data-free="reflt" id="fRefl">거울 놓기</button><button class="btn ghost" data-free="lowt" id="fLow">광선을 눈높이로</button><button class="btn ghost" data-free="stopt" id="fStop">스크린 치우기</button></div>
+<p class="hint">해 볼 것: 슬릿 간격을 절반으로 줄이면 무늬가 어떻게 되는지 본다. 켠 채로 거울을 놓아 본다.</p></div>
+    <div class="card" id="quizCard" hidden><h2>대처 퀴즈</h2><div id="quizList"></div><p id="quizRes" style="font-weight:600"></p></div>
+  </section>
+</main>
+<footer>화면 속 실험은 실제 실험을 대신하지 않습니다. 실제 장치는 제조사 설명서와 학교 안전 규정을 따릅니다. 참고: 중앙교육연수원 원격연수 「고등학교 과학실험 안전교육」, 교육부·한국과학창의재단 「과학실험안전 매뉴얼」.</footer>
+<div class="overlay" id="ov" hidden>
+  <div class="dialog" id="dlg" role="alertdialog" aria-modal="true" aria-labelledby="ovTitle">
+    <h2 id="ovTitle"></h2>
+    <div id="ovBody"></div>
+    <div style="margin-top:14px"><button class="btn" id="ovBtn">확인</button></div>
+  </div>
+</div>
+<script>
+/* 레이저 간섭(이중 슬릿) 안전 실험실. 간격 계산은 Δx = λL/d. */
+var FXT={eye:"눈에!",refl:"반사!",kid:"잠깐!",hall:"복도에서!"};
+function dx(v){return v.lam*1e-9*v.L/(v.d*1e-3)*1e3;} /* mm */
+var PAGE={
+  recap:["모두 레이저 파장에 맞는 보안경을 씁니다.","광선이 지나는 길에서 거울, 시계, 금속 필통을 치우고, 광선 끝은 스크린이나 빔 스토퍼로 막습니다.","출력부를 들여다보지 않습니다. 광선은 사람 쪽으로 향하지 않게 합니다.","슬릿을 바꿀 때는 끄고 합니다. 레이저는 교사가 수를 세어 거둡니다."],
+  init:function(S){S.v={gog:0,refl:1,stop:0,low:0,fixd:0,on:0,lam:650,d:0.2,L:2,fx:null};},
+  render:function(S){
+    var v=S.v,y=v.low?264:228,col=v.lam<600?"#39ff6a":"#ff3b3b",h="";
+    $("gog").style.display=v.gog?"":"none";$("refl").style.display=v.refl?"":"none";$("stopper").style.display=v.stop?"":"none";
+    $("laser").setAttribute("transform","translate(0,"+(y-228)+")"+(v.fixd?"":" rotate(-4 70 228)"));
+    $("stand").style.display=v.fixd?"":"none";$("hand").style.display=v.fixd?"none":"";
+    if(v.on){
+      h+="<line x1='118' y1='"+y+"' x2='300' y2='"+y+"' stroke='"+col+"' stroke-width='3' opacity='.95'/>";
+      if(v.refl){h+="<line x1='300' y1='"+y+"' x2='404' y2='"+y+"' stroke='"+col+"' stroke-width='2.5'/><line x1='404' y1='"+y+"' x2='584' y2='232' stroke='"+col+"' stroke-width='2.5' stroke-dasharray='8 5'/><circle cx='584' cy='232' r='7' fill='"+col+"' opacity='.8'/>";}
+      else{
+        var xe=v.stop?500:640;
+        h+="<path d='M300 "+y+" L"+xe+" "+(y-34)+" L"+xe+" "+(y+34)+" Z' fill='"+col+"' opacity='.16'/>";
+        if(v.stop){var sp=Math.max(3,Math.min(22,dx(v)*1.6));for(var i=-6;i<=6;i++){var yy=y+i*sp;if(yy<y-44||yy>y+44)continue;h+="<rect x='497' y='"+(yy-sp*0.22)+"' width='7' height='"+(sp*0.44).toFixed(1)+"' rx='1' fill='"+col+"' opacity='"+(1-Math.abs(i)*0.11).toFixed(2)+"'/>";}}
+        else h+="<circle cx='636' cy='"+y+"' r='8' fill='"+col+"' opacity='.8'/>";
+      }
+    }
+    $("beam").innerHTML=h;
+    $("eyeT").textContent=v.low?"광선이 눈높이보다 낮음":"광선이 눈높이!";$("eyeT").setAttribute("fill",v.low?"#8ce8bd":"#ff9a9a");
+    $("led").setAttribute("fill",v.on?col:"#3a444c");
+    var f=$("fxG");f.style.display=v.fx?"":"none";if(v.fx)$("fxT").textContent=FXT[v.fx]||"앗!";
+    if($("fDx")){$("fDx").textContent=dx(v).toFixed(1)+" mm";$("fD").textContent=v.d.toFixed(2)+" mm";$("fL").textContent=v.L.toFixed(1)+" m";
+      $("fOn").textContent=v.on?"레이저 끄기":"레이저 켜기";$("fGog").textContent=v.gog?"보안경 벗기":"보안경 쓰기";$("fRefl").textContent=v.refl?"거울 치우기":"거울 놓기";$("fLow").textContent=v.low?"광선을 눈높이로":"광선을 낮게";$("fStop").textContent=v.stop?"스크린 치우기":"스크린 세우기";
+      Array.prototype.forEach.call(document.querySelectorAll("[data-lam]"),function(b){b.setAttribute("aria-pressed",+b.getAttribute("data-lam")===v.lam?"true":"false");});
+      var s="",w=300,p=dx(v)*6;for(var x=0;x<w;x+=2){var I=Math.pow(Math.cos(Math.PI*(x-w/2)/p),2)*Math.exp(-Math.pow((x-w/2)/120,2));s+="<rect x='"+x+"' y='0' width='2' height='46' fill='"+col+"' opacity='"+(v.on&&v.stop&&!v.refl?I:0).toFixed(2)+"'/>";}
+      $("fr").innerHTML="<rect width='300' height='46' fill='#000'/>"+s;}
+  },
+  steps:[
+   {phase:"실험 전",t:"레이저와 주변 살피기",d:"이중 슬릿 간섭 실험을 준비합니다. 레이저를 켜기 전에 할 일입니다.",acts:[
+     {id:"cls",label:"레이저의 등급과 출력 표시를 확인한다 (출력이 낮은 것을 쓴다)",need:1,say:"등급과 출력 표시가 없는 레이저는 쓰지 않습니다."},
+     {id:"gog",label:"모두 레이저 파장에 맞는 보안경을 쓴다",need:1,set:{gog:1},say:"보안경은 색이 아니라 파장으로 고릅니다.",stu:"보안경 썼어요"},
+     {id:"refl",label:"광선이 지나는 길의 거울, 시계, 금속 필통을 치운다",need:1,set:{refl:0},say:"반사되는 물건을 치웠습니다."},
+     {id:"stop",label:"광선 끝에 스크린(빔 스토퍼)을 세운다",need:1,set:{stop:1},say:"광선이 스크린에서 끝납니다."},
+     {id:"t1",label:"켜지는지 보려고 출력부를 들여다본다",bad:{t:"광선이 눈에 들어갔습니다",what:"출력부를 들여다보며 단추를 누르는 순간 광선이 눈에 바로 들어갔습니다.",why:"레이저 빛은 퍼지지 않고 눈의 수정체가 망막 한 점에 모읍니다. 아프지 않아도 망막이 상합니다.",fix:"어떠한 경우에도 출력부를 직접 보지 않습니다. 켜졌는지는 스크린에 비친 점으로 확인합니다. 눈에 들어갔으면 바로 교사에게 알리고 병원에서 검사합니다.",fx:"eye",say:"눈이!"}}]},
+   {phase:"실험 전",t:"장치 놓기",d:"레이저, 이중 슬릿, 스크린을 한 줄로 놓습니다.",acts:[
+     {id:"fixd",label:"레이저를 스탠드에 고정한다",need:1,set:{fixd:1},say:"손에 들지 않고 고정했습니다."},
+     {id:"low",label:"광선 높이를 앉은 학생의 눈높이보다 낮게 맞춘다",need:1,pre:["fixd"],set:{low:1},say:"광선이 눈높이 아래로 지나갑니다.",stu:"눈보다 낮아요"},
+     {id:"dir",label:"광선이 사람이나 문 쪽을 향하지 않게 방향을 잡는다",need:1,say:"광선은 벽 쪽 스크린으로 향합니다."},
+     {id:"seat",label:"광선이 지나는 길을 넘어 다니지 않도록 자리를 정한다",need:1,say:"관찰하는 자리는 스크린 옆입니다."},
+     {id:"t2",label:"레이저를 손에 들고 슬릿에 맞춘다",bad:{t:"광선이 친구 얼굴을 스쳤습니다",what:"손이 흔들리며 광선이 옆 친구의 얼굴을 지나갔습니다.",why:"손에 든 레이저는 조금만 움직여도 광선 끝이 크게 움직입니다.",fix:"레이저는 스탠드에 고정하고, 광선은 사람 쪽으로 향하지 않게 합니다.",fx:"eye",say:"눈부셔!"}}]},
+   {phase:"실험 중",t:"켜고 관찰하기",d:"준비가 끝났습니다. 알리고 켭니다.",acts:[
+     {id:"call",label:"\"켭니다\" 하고 알린다",need:1,say:"모두 보안경을 썼는지 한 번 더 봅니다.",stu:"켭니다!"},
+     {id:"on",label:"레이저를 켠다",need:1,pre:["call"],set:{on:1},say:"스크린에 밝고 어두운 무늬가 나타났습니다."},
+     {id:"side",label:"무늬는 스크린 옆에서 본다",need:1,pre:["on"],say:"광선 쪽으로 고개를 숙이지 않습니다."},
+     {id:"rec",label:"무늬 간격을 자로 재어 적는다",need:1,pre:["on"],say:"간격 6.5 mm.",stu:"6.5 mm"},
+     {id:"t3",label:"슬릿을 잘 맞추려고 광선 높이로 눈을 낮춰 들여다본다",bad:{t:"광선이 눈높이에 있었습니다",what:"슬릿을 들여다보려고 고개를 숙이자 눈이 광선 높이에 왔습니다.",why:"광선을 눈높이보다 낮게 둔 것은 눈과 만나지 않게 하려는 것입니다. 고개를 숙이면 소용이 없습니다.",fix:"정렬은 스크린에 비친 점을 보고 합니다. 광선 높이로 눈을 가져가지 않습니다.",fx:"eye",say:"눈이!"}},
+     {id:"t4",label:"더 크게 보려고 스크린 대신 거울로 벽에 비춘다",bad:{t:"반사된 광선이 교실을 돌았습니다",what:"거울이 조금 기울자 반사된 광선이 뒤쪽 학생 얼굴로 갔습니다.",why:"거울에 반사된 레이저는 세기가 거의 그대로입니다. 어디로 갈지 알기 어렵습니다.",fix:"광선 끝은 빛을 흡수하는 스크린이나 빔 스토퍼로 막습니다. 반사물은 놓지 않습니다.",fx:"refl",say:"반사됐어요!"}}]},
+   {phase:"실험 중",t:"슬릿 바꾸기",d:"슬릿 간격이 다른 것으로 바꾸어 무늬를 비교합니다.",acts:[
+     {id:"off",label:"레이저를 끈다",need:1,set:{on:0},say:"껐습니다."},
+     {id:"chg",label:"끈 다음 슬릿을 바꾼다",need:1,pre:["off"],set:{d:0.1},say:"간격이 절반인 슬릿으로 바꾸었습니다.",early:{t:"손목시계에 반사됐습니다",what:"켠 채로 슬릿을 바꾸다가 광선이 손목시계에 반사되어 얼굴로 튀었습니다.",why:"광선 속으로 손을 넣으면 시계, 반지, 슬릿 틀이 모두 거울이 됩니다.",fix:"슬릿이나 스크린을 만질 때는 레이저를 끕니다.",fx:"refl",say:"번쩍!"}},
+     {id:"on2",label:"다시 알리고 켠 뒤 무늬 간격을 잰다",need:1,pre:["chg"],set:{on:1},say:"슬릿 간격이 절반이 되자 무늬 간격은 두 배가 되었습니다.",stu:"13.0 mm"}]},
+   {phase:"실험 후",t:"정리",d:"측정이 끝났습니다.",acts:[
+     {id:"off2",label:"레이저를 끈다",need:1,set:{on:0},say:"껐습니다."},
+     {id:"gogoff",label:"보안경은 레이저를 모두 끈 뒤에 벗는다",need:1,pre:["off2"],set:{gog:0},say:"다른 모둠도 모두 껐는지 보고 벗습니다."},
+     {id:"lock",label:"건전지를 빼거나 잠금 스위치를 건다",need:1,pre:["off2"],say:"실수로 켜지지 않게 했습니다."},
+     {id:"store",label:"레이저는 교사가 수를 세어 거두고 잠그는 장에 넣는다",need:1,say:"나누어 준 수와 거둔 수가 같습니다."},
+     {id:"t5",label:"다음 시간에도 쓰니 학생이 가지고 있게 한다",bad:{t:"복도에서 친구 눈에 비췄습니다",what:"쉬는 시간에 레이저로 장난을 치다 친구의 눈에 비췄습니다.",why:"국내 학술지에 실린 레이저 망막 손상 사례 가운데에는 장난으로 생긴 것이 있습니다.",fix:"레이저는 수업이 끝날 때마다 교사가 수를 세어 거둡니다.",fx:"hall",say:"장난이었는데…"}}]}
+  ],
+  kids:[
+   {s:"개구쟁이가 레이저를 스탠드에서 빼 친구 얼굴 쪽으로 흔듭니다.",fx:"eye",opts:[
+     ["\"하지 마\" 하고 다음부터 조심하라고 한다",0,"레이저가 아직 손에 있습니다."],
+     ["바로 끄게 하고 레이저를 거둔 뒤, 맞은 학생의 눈 상태를 확인한다",1,"먼저 끄고 거둡니다. 눈에 맞았으면 보건실을 거쳐 병원 검사를 받게 합니다."],
+     ["다른 학생들에게 눈을 감으라고 한다",0,"원인을 그대로 둔 채입니다."]]},
+   {s:"개구쟁이가 \"보안경을 쓰니 무늬가 안 보여요\" 하며 보안경을 이마로 올립니다.",fx:"eye",opts:[
+     ["잠깐은 괜찮다고 한다",0,"반사광은 예고 없이 옵니다."],
+     ["보안경을 다시 쓰게 하고, 무늬는 스마트폰 카메라로 찍어 화면으로 보게 한다",1,"보안경은 벗지 않고, 관찰 방법을 바꿉니다."],
+     ["레이저를 더 센 것으로 바꿔 준다",0,"위험만 커집니다."]]},
+   {s:"한 학생이 \"아까 빛이 눈에 들어온 것 같은데 아프지는 않아요\"라고 합니다.",fx:"eye",opts:[
+     ["아프지 않으면 괜찮다고 한다",0,"망막에는 통증을 느끼는 신경이 없습니다. 아프지 않아도 상했을 수 있습니다."],
+     ["눈을 비비게 한다",0,"도움이 되지 않습니다."],
+     ["보건실에 알리고 보호자에게 연락해 안과 검사를 받게 한다",1,"노출이 의심되면 검사를 받습니다."]]},
+   {s:"개구쟁이가 집에서 가져온 초록색 별 지시기를 꺼내 \"이게 더 밝아요\" 합니다. 등급 표시가 없습니다.",fx:"eye",opts:[
+     ["밝으니 무늬가 잘 보이겠다며 쓰게 한다",0,"별 지시기라는 이름으로 기준보다 훨씬 센 레이저가 팔리기도 합니다."],
+     ["쓰지 않게 하고 교사가 맡아 둔다. 실험은 학교 레이저로 한다",1,"등급과 출력 표시가 없는 레이저는 쓰지 않습니다."],
+     ["보안경을 썼으니 괜찮다고 한다",0,"보안경은 파장과 세기가 맞아야 합니다."]]}
+  ],
+  quiz:[
+   {q:"레이저가 켜졌는지 확인하는 방법은?",opts:[["출력부를 들여다본다",0],["스크린에 비친 점을 본다",1],["손바닥에 비춰 본다",0]],why:"출력부는 어떠한 경우에도 직접 보지 않습니다."},
+   {q:"레이저 보안경은 무엇을 보고 고릅니까?",opts:[["렌즈 색이 짙은 것",0],["쓰는 레이저의 파장에 맞는 것",1],["선글라스면 된다",0]],why:"해당 레이저 파장에 맞는 전용 보안경을 씁니다."},
+   {q:"광선 끝은 어떻게 합니까?",opts:[["거울로 벽에 비춘다",0],["창밖으로 내보낸다",0],["빛을 흡수하는 스크린이나 빔 스토퍼로 막는다",1]],why:"반사물은 광선 경로에서 치웁니다."},
+   {q:"슬릿을 바꿀 때는?",opts:[["레이저를 끄고 바꾼다",1],["켠 채로 빨리 바꾼다",0],["보안경을 벗고 정확히 맞춘다",0]],why:"광선 속에 손을 넣으면 시계와 반지가 거울이 됩니다."},
+   {q:"슬릿 간격을 절반으로 줄이면 무늬 간격은?",opts:[["절반",0],["그대로",0],["두 배",1]],why:"Δx = λL/d. 슬릿 간격에 반비례합니다."},
+   {q:"레이저 빛이 눈에 들어간 것 같은데 아프지 않습니다. 어떻게 합니까?",opts:[["아프지 않으니 둔다",0],["교사에게 알리고 병원에서 검사한다",1],["찬물로 눈을 씻는다",0]],why:"망막 손상은 통증이 없을 수 있습니다."}
+  ],
+  free:{hint:"파장, 슬릿 간격, 거리를 바꾸며 무늬 간격을 봅니다. 거울과 보안경, 광선 높이도 바꾸어 봅니다.",
+    start:function(S){S.v={gog:1,refl:0,stop:1,low:1,fixd:1,on:0,lam:650,d:0.2,L:2,fx:null};$("rD").value=0.2;$("rL").value=2;},
+    hit:function(id,S){var v=S.v;
+      if(id==="on")v.on=v.on?0:1;else if(id==="gogt")v.gog=v.gog?0:1;else if(id==="reflt")v.refl=v.refl?0:1;else if(id==="lowt")v.low=v.low?0:1;else if(id==="stopt")v.stop=v.stop?0:1;
+      else if(id==="lam650")v.lam=650;else if(id==="lam532")v.lam=532;else return;
+      say(v.on?"무늬 간격 "+dx(v).toFixed(1)+" mm":"레이저가 꺼져 있습니다.");draw();this.check(S);},
+    check:function(S){var v=S.v;if(!v.on)return;
+      if(v.refl){v.on=0;incident({t:"거울에 반사된 광선이 눈으로 갔습니다",what:v.gog?"보안경이 막아 주었습니다. 그래도 보안경은 마지막 방어선입니다.":"보안경도 쓰지 않았습니다.",why:"거울에 반사된 레이저는 세기가 거의 그대로입니다.",fix:"광선이 지나는 길에서 반사물을 치우고, 켜기 전에 한 번 더 봅니다.",fx:"refl",pen:0});return;}
+      if(!v.stop)say("광선이 스크린 없이 교실 끝까지 갑니다. 광선 끝을 막으세요.","bad");
+      else if(!v.low)say("광선이 앉은 학생의 눈높이로 지나갑니다. 낮추세요.","bad");
+      else if(!v.gog)say("보안경을 쓰지 않았습니다.","bad");}
+  }
+};
+window.addEventListener("DOMContentLoaded",function(){
+  $("rD").addEventListener("input",function(){if(S.mode!=="free")return;S.v.d=+this.value;say("무늬 간격 "+dx(S.v).toFixed(1)+" mm");draw();});
+  $("rL").addEventListener("input",function(){if(S.mode!=="free")return;S.v.L=+this.value;say("무늬 간격 "+dx(S.v).toFixed(1)+" mm");draw();});
+});
+
+/* 공통 엔진: 단계 게임, 개구쟁이, 퀴즈. 페이지마다 PAGE = {steps, kids, quiz, init, render, free} 를 준다. */
+var $=function(id){return document.getElementById(id);};
+var S={mode:"game",step:0,done:{},v:{},score:100,kid:0,busy:false};
+var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches;
+
+function addScore(d){S.score=Math.max(0,Math.min(100,S.score+d));$("score").textContent=S.score;}
+function say(t,cls){var el=$("toast");el.textContent=t;el.className="toast"+(cls?" "+cls:"");}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+
+/* 학생 캐릭터: mood = ok | look | hurt | oh */
+function stu(mood,text){
+  var g=$("stu");if(!g)return;
+  var hurt=mood==="hurt",oh=mood==="oh";
+  $("stuEyes").style.display=hurt?"none":"";$("stuX").style.display=hurt?"":"none";
+  $("stuMouth").setAttribute("d",hurt?"M-7 -52 Q0 -60 7 -52":oh?"M-4 -55 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0":mood==="look"?"M-7 -57 Q0 -50 7 -57":"M-6 -56 H6");
+  var t=$("stuSay");t.textContent=text||"";t.setAttribute("class","s-say"+(hurt?" bad":mood==="look"?" good":""));
+}
+function shake(color){
+  var sc=$("scene");sc.classList.remove("shake");void sc.offsetWidth;sc.classList.add("shake");
+  var f=$("flash");f.style.background=color||"#fff";f.classList.remove("go");void f.offsetWidth;f.classList.add("go");
+}
+function openOv(calm,title,html,btn,cb){
+  $("dlg").className="dialog"+(calm?" calm":"");$("ovTitle").textContent=title;$("ovBody").innerHTML=html;
+  var b=$("ovBtn");b.textContent=btn||"확인";b.hidden=!btn;
+  b.onclick=function(){$("ov").hidden=true;if(cb)cb();};
+  $("ov").hidden=false;if(btn)b.focus();
+}
+function incident(o,cb){
+  var pen=o.pen==null?10:o.pen;addScore(-pen);shake(o.color||"#ff5d5d");stu("hurt",o.say||"앗!");
+  if(o.fx)S.v.fx=o.fx;draw();
+  setTimeout(function(){
+    openOv(false,o.t,"<p>"+esc(o.what)+"</p><h3>왜 이런 일이 생겼나요</h3><p>"+esc(o.why)+"</p><h3>이렇게 합니다</h3><p>"+esc(o.fix)+"</p>"+(pen?"<p class='hint'>안전 점수 −"+pen+"</p>":""),"다시 해 보기",function(){S.v.fx=null;stu("ok","");draw();if(cb)cb();});
+  },reduce?0:500);
+}
+function draw(){PAGE.render(S);}
+
+/* ---------- 단계 게임 ---------- */
+function curActs(){return PAGE.steps[S.step].acts;}
+function findAct(id){var a=curActs();for(var i=0;i<a.length;i++)if(a[i].id===id)return a[i];return null;}
+function doAct(id){
+  if(S.mode!=="game"||!$("ov").hidden)return;
+  var a=findAct(id);
+  if(!a){say("이 단계에서 할 일이 아닙니다. 오른쪽 목록을 보세요.");return;}
+  if(S.done[id]&&!a.bad)return;
+  if(a.bad){incident(a.bad);return;}
+  if(a.pre){for(var i=0;i<a.pre.length;i++)if(!S.done[a.pre[i]]){incident(a.early||{t:"순서가 바뀌었습니다",what:"앞에서 해야 할 일을 건너뛰었습니다.",why:"순서에는 까닭이 있습니다.",fix:"목록을 다시 읽고 먼저 할 일을 찾습니다."});return;}}
+  S.done[id]=true;if(a.set)for(var k in a.set)S.v[k]=a.set[k];
+  stu(a.mood||"look",a.stu||"");say(a.say||"좋습니다.","fine");showStep();draw();
+}
+function pick(attr){var ids=attr.split(" "),f=null;for(var i=0;i<ids.length;i++){var a=findAct(ids[i]);if(a&&!S.done[a.id])return a.id;if(a&&!f)f=a.id;}return f||ids[0];}
+function stepDone(){var a=curActs();for(var i=0;i<a.length;i++)if(a[i].need&&!S.done[a[i].id])return false;return true;}
+function showStep(){
+  var st=PAGE.steps[S.step],n=PAGE.steps.length,h="";
+  $("stepNo").textContent=(S.step+1)+" / "+n+" 단계 · "+st.phase;
+  for(var i=0;i<n;i++)h+="<li class='"+(i<S.step?"done":i===S.step?"now":"")+"'></li>";$("stepBar").innerHTML=h;
+  $("stepT").textContent=st.t;$("stepD").textContent=st.d;
+  h="";st.acts.forEach(function(a){h+="<button class='opt"+(S.done[a.id]?" right":"")+"' data-do='"+a.id+"'>"+(S.done[a.id]?"✓ ":"")+esc(a.label)+"</button>";});
+  $("acts").innerHTML=h;
+  $("next").disabled=!stepDone();$("next").textContent=S.step===n-1?(PAGE.noun||"실험")+" 마치기":"다음 단계";
+  var w=document.querySelectorAll("[data-act]");
+  for(i=0;i<w.length;i++){var a=findAct(pick(w[i].getAttribute("data-act")));w[i].classList.toggle("want",!!(a&&a.need&&!S.done[a.id]));}
+}
+function nextStep(){
+  if(!stepDone())return;
+  if(S.step<PAGE.steps.length-1){S.step++;var st=PAGE.steps[S.step];if(st.enter)for(var k in st.enter)S.v[k]=st.enter[k];stu("ok","");say(st.d);showStep();draw();return;}
+  var g=S.score>=90?"아주 안전하게 마쳤습니다.":S.score>=70?"마쳤습니다. 사고가 났던 대목을 다시 떠올려 보세요.":"마쳤지만 사고가 여러 번 났습니다. 처음부터 다시 해 봅시다.";
+  openOv(true,(PAGE.noun||"실험")+"을 마쳤습니다","<p>안전 점수 <b>"+S.score+"</b>점. "+g+"</p><h3>기억할 것</h3><ul>"+PAGE.recap.map(function(x){return "<li>"+esc(x)+"</li>";}).join("")+"</ul>","처음부터 다시",resetGame);
+}
+function resetGame(){S.step=0;S.done={};S.v={};S.score=100;$("score").textContent=100;PAGE.init(S);var st=PAGE.steps[0];stu("ok","");say(st.d);showStep();draw();}
+
+/* ---------- 개구쟁이 ---------- */
+function kid(){
+  if(!$("ov").hidden)return;
+  var k=PAGE.kids[S.kid%PAGE.kids.length];S.kid++;
+  S.v.fx=k.fx||"kid";shake("#ffb020");stu("oh","어?");draw();
+  var h="<p>"+esc(k.s)+"</p><h3>어떻게 할까요?</h3><div class='opts'>";
+  k.opts.forEach(function(o,i){h+="<button class='opt' data-k='"+i+"'>"+esc(o[0])+"</button>";});
+  h+="</div><div class='qfeed' id='kfeed'></div>";
+  openOv(false,"개구쟁이 등장!",h,null,null);
+  var bs=$("ovBody").querySelectorAll("[data-k]");
+  Array.prototype.forEach.call(bs,function(b){b.onclick=function(){
+    var o=k.opts[+b.getAttribute("data-k")];
+    if(o[1]){b.classList.add("right");addScore(5);$("kfeed").textContent="맞습니다. "+o[2]+" (+5)";
+      Array.prototype.forEach.call(bs,function(x){x.disabled=true;});
+      var ob=$("ovBtn");ob.hidden=false;ob.textContent=(PAGE.noun||"실험")+"으로 돌아가기";ob.onclick=function(){$("ov").hidden=true;S.v.fx=null;stu("ok","");draw();};ob.focus();
+    }else{b.classList.add("wrong");b.disabled=true;addScore(-5);$("kfeed").textContent=o[2]+" (−5) 다시 골라 보세요.";}
+  };});
+}
+
+/* ---------- 퀴즈 ---------- */
+function buildQuiz(){
+  var h="",ok=0,ans=0;
+  PAGE.quiz.forEach(function(q,i){
+    h+="<div class='q'><h3>"+(i+1)+". "+esc(q.q)+"</h3><div class='opts'>";
+    q.opts.forEach(function(o,j){h+="<button class='opt' data-q='"+i+"' data-o='"+j+"'>"+esc(o[0])+"</button>";});
+    h+="</div><div class='qfeed' id='qf"+i+"'></div></div>";
+  });
+  $("quizList").innerHTML=h;$("quizRes").textContent="";
+  Array.prototype.forEach.call($("quizList").querySelectorAll("[data-q]"),function(b){b.onclick=function(){
+    var i=+b.getAttribute("data-q"),q=PAGE.quiz[i],o=q.opts[+b.getAttribute("data-o")];
+    Array.prototype.forEach.call($("quizList").querySelectorAll("[data-q='"+i+"']"),function(x,j){x.disabled=true;if(q.opts[j][1])x.classList.add("right");});
+    if(o[1])ok++;else b.classList.add("wrong");ans++;
+    $("qf"+i).textContent=(o[1]?"맞습니다. ":"아닙니다. ")+q.why;
+    if(ans===PAGE.quiz.length)$("quizRes").textContent=PAGE.quiz.length+"문제 가운데 "+ok+"문제를 맞혔습니다.";
+  };});
+}
+
+/* ---------- 모드 ---------- */
+function setMode(m){
+  S.mode=m;
+  Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(t){t.setAttribute("aria-selected",t.getAttribute("data-mode")===m?"true":"false");});
+  $("gameCard").hidden=m!=="game";$("freeCard").hidden=m!=="free";$("quizCard").hidden=m!=="quiz";
+  S.v.fx=null;
+  Array.prototype.forEach.call(document.querySelectorAll(".want"),function(x){x.classList.remove("want");});
+  if(m==="game"){resetGame();}
+  if(m==="free"){S.v={};PAGE.init(S);PAGE.free.start(S);stu("ok","");say(PAGE.free.hint);draw();}
+  if(m==="quiz"){S.v={};PAGE.init(S);buildQuiz();stu("ok","");say((PAGE.noun||"실험")+"이 끝난 뒤 마무리로 풀어 봅니다.");draw();}
+}
+document.addEventListener("click",function(e){
+  var t=e.target.closest?e.target.closest("[data-do],[data-act],[data-free]"):null;if(!t)return;
+  if(t.hasAttribute("data-do"))doAct(t.getAttribute("data-do"));
+  else if(t.hasAttribute("data-act")){if(S.mode==="game")doAct(pick(t.getAttribute("data-act")));else if(S.mode==="free"&&PAGE.free.hit)PAGE.free.hit(t.getAttribute("data-act"),S);}
+  else if(S.mode==="free")PAGE.free.hit(t.getAttribute("data-free"),S);
+});
+document.addEventListener("keydown",function(e){
+  if((e.key==="Enter"||e.key===" ")&&e.target.classList&&e.target.classList.contains("hit")){e.preventDefault();e.target.dispatchEvent(new MouseEvent("click",{bubbles:true}));}
+});
+Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(t){t.addEventListener("click",function(){setMode(t.getAttribute("data-mode"));});});
+$("next").addEventListener("click",nextStep);
+$("kidBtn").addEventListener("click",kid);
+var framed=false;try{framed=window.self!==window.top;}catch(e){framed=true;}
+if(framed)$("home").hidden=true;else $("home").addEventListener("click",function(){location.href="index.html";});
+setMode("game");
+
+</script><script id="m-js">
+function mFsEl(){return document.fullscreenElement||document.webkitFullscreenElement||null;}
+function mLock(){try{var o=screen.orientation;if(o&&o.lock){var p=o.lock("landscape");if(p&&p.catch)p.catch(function(){});}}catch(e){}}
+function mEnter(cb){var el=document.documentElement,rq=el.requestFullscreen||el.webkitRequestFullscreen,fired=false;
+  function fin(){if(fired)return;fired=true;var ok=!!mFsEl();if(ok)mLock();cb(ok);}
+  if(!rq){fired=true;cb(false);return;}
+  try{var p=rq.call(el);if(p&&p.then)p.then(function(){setTimeout(fin,50);},fin);setTimeout(fin,900);}catch(e){fin();}}
+function mExit(){try{var f=document.exitFullscreen||document.webkitExitFullscreen;if(f&&mFsEl())f.call(document);}catch(e){}}
+function mIsMobile(){try{return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(window.matchMedia("(pointer:coarse)").matches&&Math.min(screen.width,screen.height)<700);}catch(e){return false;}}
+
+(function(){
+  var bar=document.querySelector(".bar,.top");if(!bar)return;
+  var back=document.getElementById("home")||document.getElementById("btnBack");
+  var framed=false;try{framed=window.self!==window.top;}catch(e){framed=true;}
+  var hosted=false,on=false;
+  var sc=document.querySelector(".scene");
+  if(sc){var sw=document.createElement("p");sw.className="m-swipe";sw.textContent="← 그림을 옆으로 밀어서 봅니다 →";
+    var host=sc.parentNode.classList.contains("wrap")?sc:sc.parentNode;
+    var box=sc;
+    if(host===sc){var sv=sc.querySelector("svg");box=document.createElement("div");box.className="m-scroll";sc.insertBefore(box,sv);box.appendChild(sv);sc.classList.add("m-noscroll");sc.insertBefore(sw,box.nextSibling);}
+    else host.insertBefore(sw,sc.nextSibling);
+    var cen=function(){if(box.scrollWidth>box.clientWidth+4)box.scrollLeft=(box.scrollWidth-box.clientWidth)/2;};
+    setTimeout(cen,60);window.addEventListener("resize",function(){setTimeout(cen,60);});}
+  (function(){
+    var mq=window.matchMedia("(orientation:landscape) and (max-height:560px)"),root=document.documentElement;
+    var side=document.querySelector(".side")||document.getElementById("panel"),stage=document.querySelector(".stage");
+    var svg=sc&&sc.querySelector("svg"),ov=document.getElementById("ov"),dlg=document.getElementById("dlg");
+    if(!side)return;
+    if(!stage&&sc){stage=sc;root.classList.add("m-panel");}
+    function optics(){var op=side.querySelector(".optics");if(!op){side.classList.remove("m-opt-on");return;}
+      if(side.querySelector(".m-optbtn"))return;
+      var ob=document.createElement("button");ob.type="button";ob.className="m-optbtn";
+      var lab=function(){ob.textContent=side.classList.contains("m-opt-on")?"← 부품 고르기":"빛이 지나가는 길 보기";};lab();
+      ob.onclick=function(){side.classList.toggle("m-opt-on");lab();fit();};
+      var h=side.querySelector("h2");side.insertBefore(ob,h?h.nextSibling:side.firstChild);}
+    var Z0=.92,Z1=1.34,cur=0,first=null,pager=null,busy=false,tm=0;
+    function vis(el){return Array.prototype.filter.call(el.children,function(c){return !c.hidden&&c.offsetParent!==null;});}
+    function setZ(l,z){l.forEach(function(c){c.style.zoom=z;});}
+    function over(el){return el.scrollHeight>el.clientHeight;}
+    function search(test,apply,lo,hi){apply(hi);if(!test())return hi;apply(lo);if(test())return lo;
+      for(var i=0;i<6;i++){var m=(lo+hi)/2;apply(m);if(test())hi=m;else lo=m;}lo=Math.round(lo*985)/1000;apply(lo);return lo;}
+    function quiz(on){
+      var qs=side.querySelectorAll(".q"),card=qs.length?qs[0].closest(".card"):null,show=on&&card&&!card.hidden;
+      root.classList.toggle("m-quiz",!!(show&&stage));
+      if(!qs.length)return;
+      if(qs[0]!==first){first=qs[0];cur=0;}
+      if(cur>=qs.length)cur=qs.length-1;
+      Array.prototype.forEach.call(qs,function(q,i){q.classList.toggle("m-cur",i===cur);});
+      if(!pager||!pager.parentNode){pager=document.createElement("div");pager.className="m-pager";
+        pager.innerHTML="<button type='button'>← 앞 문제</button><span></span><button type='button'>다음 문제 →</button>";
+        pager.firstChild.onclick=function(){cur--;fit();};pager.lastChild.onclick=function(){cur++;fit();};
+        first.parentNode.parentNode.insertBefore(pager,first.parentNode.nextSibling);}
+      var t=(cur+1)+" / "+qs.length;if(pager.children[1].textContent!==t)pager.children[1].textContent=t;
+      pager.firstChild.disabled=cur<=0;pager.lastChild.disabled=cur>=qs.length-1;
+    }
+    function fit(){
+      if(busy)return;busy=true;
+      var on=mq.matches;root.classList.toggle("m-land",on);quiz(on);optics();
+      var gt=document.getElementById("gtoast"),gc=document.getElementById("gasCard"),sp=stage&&stage.querySelector(".spec");
+      if(gt&&sp){if(!gt.m0){gt.m0=gt.parentNode;gt.m1=gt.nextSibling;}
+        if(on&&gt.parentNode!==stage)stage.insertBefore(gt,sp);else if(!on&&gt.parentNode===stage)gt.m0.insertBefore(gt,gt.m1);
+        var gp=document.getElementById("gamePanel");gt.style.display=(on&&gp&&gp.hidden)?"none":"";}
+      if(gc&&sp){if(!gc.m0)gc.m0=gc.parentNode;
+        if(on&&gc.parentNode!==sp)sp.appendChild(gc);else if(!on&&gc.parentNode===sp)gc.m0.appendChild(gc);}
+      if(!on){setZ(Array.prototype.slice.call(side.children),"");if(svg)svg.style.maxHeight="";var c0=document.querySelector(".spec canvas");if(c0)c0.style.maxHeight="";if(dlg)dlg.style.zoom="";root.removeAttribute("data-mz");}
+      else{
+        var h2=side.id==="panel"&&side.querySelector("h2");if(h2)h2.classList.toggle("m-hide",!!side.querySelector(".seg"));
+        var cv=stage&&stage.querySelector(".spec canvas"),fx=(sc&&sc.offsetParent!==null)?svg:(cv&&cv.offsetParent!==null?cv:null);
+        if(cv&&fx!==cv)cv.style.maxHeight="";
+        if(stage&&fx&&stage.offsetParent!==null){
+          fx.style.maxHeight="";var h=fx.getBoundingClientRect().height,room=stage.clientHeight-(stage.scrollHeight-h)-2;
+          fx.style.maxHeight=Math.max(fx===cv?50:130,Math.floor(room))+"px";}
+        var l=vis(side),z=search(function(){return over(side);},function(v){setZ(l,v);},Z0,Z1);
+        root.setAttribute("data-mz",z.toFixed(2)+(over(side)?" over":""));
+        if(ov&&dlg&&!ov.hidden){search(function(){return over(dlg)||dlg.getBoundingClientRect().height>window.innerHeight-8;},function(v){dlg.style.zoom=v;},.72,1.3);}
+      }
+      setTimeout(function(){busy=false;},0);
+    }
+    function later(){clearTimeout(tm);tm=setTimeout(fit,50);}
+    var spec=stage&&stage.querySelector(".spec"),mt=stage&&stage.querySelector(".meters");
+    if(spec&&mt){var sb=document.createElement("button");sb.type="button";sb.className="m-specbtn";sb.textContent="스펙트럼 보기";
+      sb.onclick=function(){var v=stage.classList.toggle("m-spec-on");sb.textContent=v?"장치 보기":"스펙트럼 보기";fit();};mt.appendChild(sb);}
+    var o={subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["hidden","class"]};
+    var mo=new MutationObserver(later);mo.observe(side,o);
+    if(stage)Array.prototype.forEach.call(stage.children,function(c){if(c!==sc&&!c.contains(sc)&&!c.querySelector("svg"))mo.observe(c,o);});
+    if(ov)mo.observe(ov,o);
+    ["gtoast","gasCard"].forEach(function(i){var e=document.getElementById(i);if(e)mo.observe(e,o);});
+    Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(t){t.addEventListener("click",later);});
+    window.addEventListener("resize",later);if(mq.addEventListener)mq.addEventListener("change",later);
+    window.mFit=fit;setTimeout(fit,80);window.addEventListener("load",later);
+  })();
+  var b=document.createElement("button");b.type="button";b.className="m-fs";b.textContent="전체화면";
+  bar.appendChild(b);
+  if(back&&/모음/.test(back.textContent))back.textContent="← 첫 화면";
+  function paint(){b.textContent=on?"전체화면 끝":"전체화면";b.setAttribute("aria-pressed",on?"true":"false");if(hosted&&back)back.hidden=!on;}
+  function post(m){try{window.parent.postMessage(m,"*");}catch(e){}}
+  b.addEventListener("click",function(){
+    if(hosted){post({lab:"fs"});return;}
+    if(mFsEl()){mExit();return;}
+    mEnter(function(ok){if(!ok){b.textContent="이 브라우저는 전체화면을 지원하지 않습니다";setTimeout(paint,2500);}});
+  });
+  if(back&&framed)back.addEventListener("click",function(){if(hosted)post({lab:"home"});});
+  function ch(){if(!hosted){on=!!mFsEl();paint();}}
+  document.addEventListener("fullscreenchange",ch);document.addEventListener("webkitfullscreenchange",ch);
+  window.addEventListener("message",function(e){var d=e.data;if(!d||d.labHost!==1)return;hosted=true;on=!!d.fs;paint();});
+  if(framed)post({lab:"hello"});
+})();
+</script>
+</body>
+</html>
