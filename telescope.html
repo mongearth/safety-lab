@@ -127,6 +127,7 @@ ul,ol{padding:0;list-style:none}
 .sun{fill:var(--accent)}
 .sunglow{fill:var(--accent);opacity:.22}
 .moon{fill:var(--ink);opacity:.85}
+.polax{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-dasharray:5 4}
 .star{fill:var(--ink)}
 .qline{fill:none;stroke:var(--line);stroke-width:1.5;stroke-dasharray:3 5}
 .qs{fill:var(--line);stroke:var(--muted);stroke-width:1}
@@ -298,10 +299,10 @@ body{counter-reset:mt}.tab::before{counter-increment:mt;content:counter(mt) ". "
         <filter id="blur" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="5"/></filter>
         <clipPath id="vclip"><circle cx="78" cy="80" r="54"/></clipPath>
       </defs>
-      <g data-g="day"><rect class="skyday" width="640" height="450"/><circle class="sunglow" cx="566" cy="66" r="48"/><circle class="sun" cx="566" cy="66" r="26"/></g>
+      <g data-g="day"><rect class="skyday" width="640" height="450"/><circle class="sunglow" cx="543" cy="70" r="44"/><circle class="sun" cx="543" cy="70" r="24"/></g>
       <g data-g="night" id="stars"></g>
-      <path data-g="moon" class="moon" d="M560 40a30 30 0 1 0 30 42a24 24 0 0 1-30-42z"/>
-      <g data-g="qstars">
+      <path data-g="moon" class="moon" d="M545 44a26 26 0 1 1-26 36a21 21 0 0 0 26-36z"/>
+      <g data-g="qstars" transform="translate(0 69)">
         <polyline class="qline" points="430,150 468,128 500,134 532,152 538,188 584,198 596,160 532,152"/>
         <line class="qline" x1="596" y1="160" x2="604" y2="58"/>
         <circle class="qs" id="qs0" cx="430" cy="150" r="5"/><circle class="qs" id="qs1" cx="468" cy="128" r="5"/>
@@ -319,21 +320,21 @@ body{counter-reset:mt}.tab::before{counter-increment:mt;content:counter(mt) ". "
       <g id="tele">
         <g data-g="g1">
           <g data-part="tripod">
-            <line class="leg2" x1="320" y1="304" x2="334" y2="450"/>
-            <line class="leg" x1="308" y1="304" x2="222" y2="450"/>
-            <line class="leg" x1="332" y1="304" x2="418" y2="450"/>
-            <rect class="c-dark" x="296" y="296" width="48" height="11" rx="2"/>
-            <circle class="c-amber" cx="279" cy="353" r="5"/><circle class="c-amber" cx="361" cy="353" r="5"/>
+            <line class="leg2" x1="320" y1="380" x2="330" y2="450"/>
+            <line class="leg" x1="308" y1="380" x2="270" y2="450"/>
+            <line class="leg" x1="332" y1="380" x2="370" y2="450"/>
+            <rect class="c-dark" x="296" y="372" width="48" height="11" rx="2"/>
+            <circle class="c-amber" cx="295" cy="404" r="5"/><circle class="c-amber" cx="345" cy="404" r="5"/>
           </g>
-          <g data-part="tray"><path class="trayp" d="M288 384l32-15l32 15"/><path class="tray" d="M263 384H377"/></g>
+          <g data-part="tray"><path class="trayp" d="M300 425l20-12l20 12"/><path class="tray" d="M278 425H362"/></g>
         </g>
-        <g data-g="glow"><line class="glowtape" x1="243.5" y1="413.5" x2="237.5" y2="423.7"/><line class="glowtape" x1="396.5" y1="413.5" x2="402.5" y2="423.7"/><line class="glowtape" x1="330.5" y1="413.5" x2="331.5" y2="423.7"/></g>
-        <g data-g="g2" data-part="mount"><rect class="c-dark" x="306" y="268" width="28" height="28"/><circle class="c-amber" cx="340" cy="283" r="5"/></g>
-        <g id="rot" transform="translate(320 250) rotate(30)">
+        <g data-g="glow"><line class="glowtape" x1="278.7" y1="434" x2="273.3" y2="444"/><line class="glowtape" x1="361.3" y1="434" x2="366.7" y2="444"/><line class="glowtape" x1="327.7" y1="434" x2="329.1" y2="444"/></g>
+        <g data-g="g2" data-part="mount"><rect class="c-dark" x="306" y="344" width="28" height="28"/><circle class="c-amber" cx="340" cy="359" r="5"/><rect class="c-dark" x="-13" y="-42" width="26" height="78" rx="4" transform="translate(320 326) rotate(55)"/><line class="polax" x1="320" y1="326" x2="372" y2="289.6"/><line class="polax" x1="320" y1="326" x2="250" y2="375"/><line class="polax" x1="250" y1="375" x2="212" y2="375"/><path class="polax" d="M226 375A24 24 0 0 1 230.3 388.8"/><text class="lbl" x="204" y="394" text-anchor="end">35°</text></g>
+        <g id="rot" transform="translate(320 326) rotate(55)">
           <g data-g="g3">
-            <g data-part="shaft"><rect class="c-metal" x="22" y="-3.5" width="130" height="7"/></g>
-            <g data-part="weight" id="wt"><rect class="c-wt" x="84" y="-27" width="32" height="54" rx="4"/><circle class="c-metal" cx="100" cy="-31" r="4"/></g>
-            <g data-part="screw" id="scr"><rect class="c-amber" x="150" y="-9" width="9" height="18" rx="2"/></g>
+            <g data-part="shaft"><rect class="c-metal" x="22" y="-3.5" width="106" height="7"/></g>
+            <g data-part="weight" id="wt"><rect class="c-wt" x="70" y="-27" width="32" height="54" rx="4"/><circle class="c-metal" cx="86" cy="-31" r="4"/></g>
+            <g data-part="screw" id="scr"><rect class="c-amber" x="126" y="-9" width="9" height="18" rx="2"/></g>
           </g>
           <g data-g="g2" data-part="mount"><rect class="c-dark" x="-48" y="-13" width="72" height="26" rx="4"/><circle class="c-dark" r="21"/><circle class="c-metal" r="5"/><circle class="c-amber" cx="-31" cy="-17" r="5"/></g>
           <g data-g="g2" data-part="band"><rect class="c-metal" x="-58" y="-36" width="10" height="72" rx="2"/></g>
@@ -386,7 +387,7 @@ body{counter-reset:mt}.tab::before{counter-increment:mt;content:counter(mt) ". "
         <circle class="vbase" cx="78" cy="80" r="54"/>
         <g clip-path="url(#vclip)">
           <g id="vSun"><circle class="vsun" cx="78" cy="80" r="32"/><circle class="vspot" cx="67" cy="72" r="3.2"/><circle class="vspot" cx="90" cy="89" r="2.2"/><circle class="vspot" cx="84" cy="66" r="1.6"/></g>
-          <g id="vMoon"><circle class="vmoon" cx="78" cy="80" r="36"/><circle class="vcr" cx="66" cy="70" r="7"/><circle class="vcr" cx="90" cy="86" r="9"/><circle class="vcr" cx="72" cy="96" r="5"/><circle class="vcr" cx="92" cy="64" r="4"/></g>
+          <g id="vMoon"><path class="vmoon" d="M78 44A36 36 0 0 1 78 116A19 36 0 0 0 78 44z"/><circle class="vcr" cx="106" cy="76" r="5"/><circle class="vcr" cx="104" cy="96" r="4"/><circle class="vcr" cx="101" cy="60" r="3"/></g>
           <g id="vGlare"><circle class="vwhite" cx="78" cy="80" r="60"/><circle class="vred" cx="78" cy="80" r="42" filter="url(#blur)"/></g>
           <g id="vSmudge" filter="url(#blur)"><ellipse class="vsm" cx="70" cy="84" rx="26" ry="15" transform="rotate(-30 70 84)"/><ellipse class="vsm" cx="92" cy="72" rx="16" ry="10" transform="rotate(20 92 72)"/></g>
         </g>
@@ -452,7 +453,7 @@ function showCard(id,html,focus){
 
 /* ---------- scene control ---------- */
 function groups(o){$$('[data-g]',svg).forEach(el=>{el.style.display=o[el.getAttribute('data-g')]?'':'none';});}
-function setRot(a){rot.setAttribute('transform','translate(320 250) rotate('+a.toFixed(2)+')');}
+function setRot(a){rot.setAttribute('transform','translate(320 326) rotate('+a.toFixed(2)+')');}
 function setLean(a){tele.setAttribute('transform','rotate('+a.toFixed(2)+' 320 450)');}
 function kidX(x){kid.setAttribute('transform','translate('+x.toFixed(1)+' 0)');beam.setAttribute('x1',(x-33).toFixed(1));}
 function showKid(x){kid.style.display='';kidX(x);}
@@ -480,7 +481,7 @@ function setView(s){
   $('#vSmudge').style.display=s==='smudge'?'':'none';
 }
 function resetFx(){
-  setRot(30);setLean(0);
+  setRot(55);setLean(0);
   wt.removeAttribute('transform');scr.style.display='';
   [filterEl,fcapEl].forEach(el=>{el.removeAttribute('transform');el.style.opacity='';});
   flash.setAttribute('opacity','0');burstEl.style.display='none';kid.style.display='none';
@@ -496,22 +497,22 @@ function wobble(){return tween(700,t=>setLean(Math.sin(t*Math.PI*4)*4*(1-t)));}
 const FX={
   none:async()=>{},
   eye:async()=>{setView('glare');await flashFx('danger',.7,.12);},
-  hot:async()=>{burst(112,286,'앗, 뜨거워!');await flashFx('danger',.3,0);},
-  bump:async()=>{burst(236,436,'쿵!');await wobble();},
-  trip:async()=>{showKid(700);await tween(480,t=>kidX(700-270*ease(t)));burst(424,436,'쿵!');await wobble();},
+  hot:async()=>{burst(118,280,'앗, 뜨거워!');await flashFx('danger',.3,0);},
+  bump:async()=>{burst(276,436,'쿵!');await wobble();},
+  trip:async()=>{showKid(700);await tween(480,t=>kidX(700-312*ease(t)));burst(380,436,'쿵!');await wobble();},
   weight:async()=>{
     scr.style.display='none';
-    await tween(380,t=>wt.setAttribute('transform','translate('+(62*easeIn(t)).toFixed(1)+' 0)'));
-    await tween(330,t=>{const d=95*easeIn(t);wt.setAttribute('transform','translate('+(62+d*.5).toFixed(1)+' '+(d*.866).toFixed(1)+')');});
-    burst(468,436,'쿵!');
-    await tween(420,t=>setRot(30-35*easeIn(t)));
+    await tween(380,t=>wt.setAttribute('transform','translate('+(46*easeIn(t)).toFixed(1)+' 0)'));
+    await tween(200,t=>{const d=12*easeIn(t);wt.setAttribute('transform','translate('+(46+d*.819).toFixed(1)+' '+(d*.574).toFixed(1)+')');});
+    burst(404,436,'쿵!');
+    await tween(420,t=>setRot(55-35*easeIn(t)));
   },
-  swing:async()=>{await tween(520,t=>setRot(30-35*easeIn(t)));burst(250,414,'쾅!');await wait(250);},
+  swing:async()=>{await tween(520,t=>setRot(55-35*easeIn(t)));burst(196,432,'쾅!');await wait(250);},
   laser:async()=>{beam.style.display='';await flashFx('danger',.3,0);},
   light:async()=>{await flashFx('ink',.85,.1);},
   smudge:async()=>{setView('smudge');await wait(450);},
   lean:async()=>{
-    await tween(300,t=>kidX(545-95*ease(t)));
+    await tween(300,t=>kidX(545-125*ease(t)));
     await tween(350,t=>setLean(-8*ease(t)));
     await wait(200);
     await tween(300,t=>setLean(-8+8*ease(t)));
@@ -527,7 +528,7 @@ const FX={
     await wait(300);
   }
 };
-Object.keys(FX).forEach(k=>{const f=FX[k],m=STU_FX[k];if(!m)return;FX[k]=async()=>{const near=(k==='eye'||k==='hot'||k==='smudge');stuSet(near?100:stuAt,m[0],m[1]);await f();};});
+Object.keys(FX).forEach(k=>{const f=FX[k],m=STU_FX[k];if(!m)return;FX[k]=async()=>{const near=(k==='eye'||k==='hot'||k==='smudge');stuSet(near?86:stuAt,m[0],m[1]);await f();};});
 (function makeStars(){
   let s=7,h='';
   const r=()=>{s=(s*16807)%2147483647;return s/2147483647;};
@@ -539,7 +540,7 @@ Object.keys(FX).forEach(k=>{const f=FX[k],m=STU_FX[k];if(!m)return;FX[k]=async()
 const PARTS=[
  {id:'tripod',name:'삼각대',fn:'망원경 전체를 받칩니다.',safe:'다리 고정 나사를 끝까지 조입니다. 다리는 사람이 다니는 쪽으로 나오지 않게 둡니다.'},
  {id:'tray',name:'액세서리 트레이',fn:'접안렌즈를 올려 두는 선반이고, 다리가 더 벌어지지 않게 잡아 줍니다.',safe:'트레이를 빼고 쓰지 않습니다. 다리가 벌어지면 망원경이 통째로 주저앉습니다.'},
- {id:'mount',name:'적도의 가대',fn:'적경축과 적위축 두 축을 돌려 별의 움직임을 따라갑니다. 노란 손잡이가 클램프입니다.',safe:'클램프를 풀 때는 한 손으로 경통을 잡습니다. 균형이 조금이라도 어긋나 있으면 경통이 휙 돌아갑니다.'},
+ {id:'mount',name:'적도의 가대',fn:'적경축과 적위축 두 축을 돌려 별의 움직임을 따라갑니다. 적경축(극축)은 그 지역 위도만큼 기울여 북극성 쪽에 맞춥니다. 부산은 약 35도입니다. 노란 손잡이가 클램프입니다.',safe:'클램프를 풀 때는 한 손으로 경통을 잡습니다. 균형이 조금이라도 어긋나 있으면 경통이 휙 돌아갑니다.'},
  {id:'shaft',name:'균형추 봉(추봉)',fn:'균형추를 끼우는 쇠막대입니다.',safe:'가대에 끝까지 돌려 끼웁니다. 헐거우면 균형추와 함께 빠집니다.'},
  {id:'screw',name:'낙하 방지 안전나사',fn:'균형추가 추봉 끝으로 빠지는 것을 막습니다.',safe:'균형추의 고정 나사가 풀려도 이 나사가 받쳐 줍니다. 균형추를 달자마자 끼우고, 관측 전에 손으로 한 번 더 돌려 봅니다.'},
  {id:'weight',name:'균형추',fn:'경통과 무게를 맞춰 축이 가볍게 돌게 합니다.',safe:'무겁습니다. 발등 위로 떨어지면 골절까지 납니다. 추봉 끝 안전나사를 먼저 확인합니다.'},
@@ -553,14 +554,18 @@ const PARTS=[
  {id:'filter',name:'태양 필터(분리형)',fn:'대물렌즈 앞 전체를 덮어 햇빛을 안전한 밝기로 줄입니다.',safe:'태양 관측용으로 인증된 필터만 씁니다. 구멍이나 긁힘이 있으면 쓰지 않고, 씌운 뒤 테이프로 한 번 더 고정합니다.'},
  {id:'fcap',name:'파인더 캡(분리형)',fn:'파인더 앞을 막는 뚜껑입니다.',safe:'태양 관측 날에는 처음부터 끝까지 씌워 둡니다. 학생이 열지 못하게 테이프로 붙입니다.'}
 ];
-const OPT_R='<svg viewBox="0 0 360 150" role="img" aria-label="굴절 망원경의 빛의 경로"><rect class="o-tube" x="62" y="40" width="200" height="70"/><rect class="o-tube" x="262" y="61" width="48" height="28"/><ellipse class="glass" cx="70" cy="75" rx="7" ry="33"/><ellipse class="glass" cx="296" cy="75" rx="4" ry="11"/><path class="o-ray" d="M8 48H70L250 75L296 81.9H348M8 75H348M8 102H70L250 75L296 68.1H348"/><circle class="o-foc" cx="250" cy="75" r="3.5"/><text class="o-t" x="70" y="130" text-anchor="middle">대물렌즈</text><text class="o-t" x="250" y="100" text-anchor="middle">초점</text><text class="o-t" x="296" y="130" text-anchor="middle">접안렌즈</text><text class="o-t" x="8" y="30">평행한 별빛</text><text class="o-t" x="348" y="58" text-anchor="end">눈</text></svg>';
-const OPT_N='<svg viewBox="0 0 360 150" role="img" aria-label="뉴턴식 반사 망원경의 빛의 경로"><path class="o-tube" d="M50 40H310V110H50"/><rect class="o-tube" x="150" y="8" width="24" height="32"/><path class="o-mir" d="M303 44Q293 75 303 106"/><line class="o-mir" x1="152" y1="65" x2="172" y2="85"/><ellipse class="glass" cx="162" cy="13" rx="9" ry="3"/><path class="o-ray" d="M8 50H298L155.9 68.9L162 23L163.5 12V2M8 100H298L170 83L162 23L160.5 12V2"/><circle class="o-foc" cx="162" cy="23" r="3"/><text class="o-t" x="310" y="130" text-anchor="end">주경(오목 거울)</text><text class="o-t" x="162" y="130" text-anchor="middle">부경(평면 거울)</text><text class="o-t" x="182" y="18">접안렌즈</text><text class="o-t" x="142" y="27" text-anchor="end">초점</text><text class="o-t" x="8" y="30">평행한 별빛</text></svg>';
-let optKind='r';
-function optHtml(){
-  return (optKind==='r'?OPT_R:OPT_N)+'<p class="sub" style="margin-top:.5rem">'+(optKind==='r'
-    ?'굴절 망원경은 대물렌즈가 빛을 꺾어 초점에 모읍니다. 햇빛도 똑같이 모이므로 필터는 렌즈 앞에서 막아야 합니다.'
-    :'반사 망원경은 통 안쪽 끝의 오목 거울이 빛을 모으고, 작은 평면 거울이 옆으로 꺾어 줍니다. 통 앞이 열려 있어 태양 필터로 입구 전체를 덮어야 합니다.')+'</p>';
-}
+const OPTS={
+g:{name:'굴절·갈릴레이식',svg:'<svg viewBox="0 0 360 150" role="img" aria-label="갈릴레이식 굴절 망원경의 빛의 경로"><rect class="o-tube" x="62" y="40" width="118" height="70"/><rect class="o-tube" x="180" y="55" width="60" height="40"/><ellipse class="glass" cx="70" cy="75" rx="7" ry="33"/><path class="glass" d="M198 58q7 17 0 34h12q-7-17 0-34z"/><path class="o-ray" d="M8 48H70L204 68.1H348M8 75H348M8 102H70L204 81.9H348"/><path class="o-ray" stroke-dasharray="4 4" d="M204 68.1L250 75M204 81.9L250 75"/><circle class="o-foc" cx="250" cy="75" r="3.5"/><text class="o-t" x="70" y="130" text-anchor="middle">대물렌즈(볼록)</text><text class="o-t" x="204" y="130" text-anchor="middle">접안렌즈(오목)</text><text class="o-t" x="262" y="104" text-anchor="middle">대물렌즈의 초점</text><text class="o-t" x="8" y="30">평행한 별빛</text><text class="o-t" x="348" y="58" text-anchor="end">눈</text></svg>',
+  txt:'갈릴레이식은 볼록렌즈가 모으는 빛을 초점에 닿기 전에 오목렌즈로 받아서 봅니다. 상이 바로 서지만 시야가 좁아, 지금은 오페라글라스 같은 작은 쌍안경에 씁니다. 햇빛도 똑같이 모이므로 태양을 향하면 안 됩니다.'},
+k:{name:'굴절·케플러식',svg:'<svg viewBox="0 0 360 150" role="img" aria-label="케플러식 굴절 망원경의 빛의 경로"><rect class="o-tube" x="62" y="40" width="200" height="70"/><rect class="o-tube" x="262" y="61" width="48" height="28"/><ellipse class="glass" cx="70" cy="75" rx="7" ry="33"/><ellipse class="glass" cx="296" cy="75" rx="4" ry="11"/><path class="o-ray" d="M8 48H70L250 75L296 81.9H348M8 75H348M8 102H70L250 75L296 68.1H348"/><circle class="o-foc" cx="250" cy="75" r="3.5"/><text class="o-t" x="70" y="130" text-anchor="middle">대물렌즈(볼록)</text><text class="o-t" x="238" y="100" text-anchor="middle">초점</text><text class="o-t" x="296" y="130" text-anchor="middle">접안렌즈(볼록)</text><text class="o-t" x="8" y="30">평행한 별빛</text><text class="o-t" x="348" y="58" text-anchor="end">눈</text></svg>',
+  txt:'케플러식은 대물렌즈와 접안렌즈가 모두 볼록렌즈입니다. 빛이 초점에서 한 번 엇갈려 상이 거꾸로 보이지만 시야가 넓어 천체용 굴절 망원경은 대부분 이 방식입니다. 이 실험의 망원경도 케플러식입니다. 햇빛도 똑같이 모이므로 필터는 대물렌즈 앞에서 막아야 합니다.'},
+n:{name:'반사·뉴턴식',svg:'<svg viewBox="0 0 360 150" role="img" aria-label="뉴턴식 반사 망원경의 빛의 경로"><path class="o-tube" d="M50 40H310V110H50"/><rect class="o-tube" x="150" y="8" width="24" height="32"/><path class="o-mir" d="M303 44Q293 75 303 106"/><line class="o-mir" x1="152" y1="65" x2="172" y2="85"/><ellipse class="glass" cx="162" cy="13" rx="9" ry="3"/><path class="o-ray" d="M8 50H298L155.9 68.9L162 23L163.5 12V2M8 100H298L170 83L162 23L160.5 12V2"/><circle class="o-foc" cx="162" cy="23" r="3"/><text class="o-t" x="310" y="130" text-anchor="end">주경(오목 거울)</text><text class="o-t" x="162" y="130" text-anchor="middle">부경(평면 거울)</text><text class="o-t" x="182" y="18">접안렌즈</text><text class="o-t" x="142" y="27" text-anchor="end">초점</text><text class="o-t" x="8" y="30">평행한 별빛</text></svg>',
+  txt:'뉴턴식은 통 안쪽 끝의 오목 거울이 빛을 모으고, 비스듬히 놓인 작은 평면 거울이 옆으로 꺾어 줍니다. 그래서 통 옆에서 들여다봅니다. 통 앞이 열려 있어 태양 필터로 입구 전체를 덮어야 합니다.'},
+c:{name:'반사·카세그레인식',svg:'<svg viewBox="0 0 360 150" role="img" aria-label="카세그레인식 반사 망원경의 빛의 경로"><path class="o-tube" d="M50 40H304V110H50"/><rect class="o-tube" x="304" y="63" width="40" height="24"/><path class="o-mir" d="M303 44Q296 56 295 67"/><path class="o-mir" d="M295 83Q296 94 303 106"/><path class="o-mir" d="M119 65Q124 75 119 85"/><ellipse class="glass" cx="340" cy="75" rx="3" ry="9"/><path class="o-ray" d="M8 50H299L121 69.5L322 75L340 75.5H356M8 100H299L121 80.5L322 75L340 74.5H356"/><circle class="o-foc" cx="322" cy="75" r="3"/><text class="o-t" x="356" y="128" text-anchor="end">주경(가운데가 뚫린 오목 거울)</text><text class="o-t" x="119" y="146" text-anchor="middle">부경(볼록 거울)</text><text class="o-t" x="356" y="30" text-anchor="end">접안렌즈</text><text class="o-t" x="326" y="104" text-anchor="middle">초점</text><text class="o-t" x="8" y="30">평행한 별빛</text></svg>',
+  txt:'카세그레인식은 오목 주경이 모은 빛을 볼록 부경이 되돌려 보내 주경 가운데 구멍으로 빼냅니다. 통이 짧아도 초점 거리가 길고, 굴절 망원경처럼 뒤에서 들여다봅니다. 통 앞이 열려 있어 태양 필터로 입구 전체를 덮어야 합니다.'}
+};
+let optKind='k';
+function optHtml(){const o=OPTS[optKind];return o.svg+'<p class="sub" style="margin-top:.5rem">'+o.txt+'</p>';}
 function renderParts(){
   resetFx();
   groups({g1:1,g2:1,g3:1,g4:1,g5:1,filter:1,fcap:1,night:1,moon:1});
@@ -568,7 +573,7 @@ function renderParts(){
   panel.innerHTML='<h2>구조 살펴보기</h2><p class="lead">그림에서 부품을 누르거나 아래에서 이름을 고르세요. 노란색은 안전과 바로 이어지는 나사와 덮개입니다.</p>'+
     '<div class="chips">'+PARTS.map(p=>'<button type="button" class="chip" id="chip-'+p.id+'" data-act="part" data-id="'+p.id+'" aria-pressed="false">'+p.name+'</button>').join('')+'</div>'+
     '<div id="partInfo" aria-live="polite">'+card('warn','부품을 골라 보세요','이름, 하는 일, 지켜야 할 안전 수칙이 여기에 나옵니다.')+'</div>'+
-    '<div class="optics"><h3>빛은 이렇게 지나갑니다</h3><div class="seg" role="group" aria-label="망원경 종류"><button type="button" id="opt-r" data-act="opt" data-v="r" aria-pressed="'+(optKind==='r')+'">굴절</button><button type="button" id="opt-n" data-act="opt" data-v="n" aria-pressed="'+(optKind==='n')+'">반사(뉴턴식)</button></div><div id="optBox">'+optHtml()+'</div></div>';
+    '<div class="optics"><h3>빛은 이렇게 지나갑니다</h3><div class="seg" role="group" aria-label="망원경 종류">'+Object.keys(OPTS).map(k=>'<button type="button" data-act="opt" data-v="'+k+'" aria-pressed="'+(optKind===k)+'">'+OPTS[k].name+'</button>').join('')+'</div><div id="optBox">'+optHtml()+'</div></div>';
   setCap('굴절 망원경과 독일식 적도의','info');
 }
 function selPart(id){
@@ -653,7 +658,7 @@ function pickStep(id){
     run(async()=>{
       resetFx();groups(asmG());renderAsm();showCard('card2',asm.card,true);
       if(a&&id<=5){const els=$$('[data-g="g'+id+'"]',svg);await tween(380,t=>els.forEach(el=>{el.style.opacity=String(t);}));els.forEach(el=>{el.style.opacity='';});}
-      else if(a&&id===6){await tween(900,t=>setRot(30+Math.sin(t*Math.PI*3)*9*(1-t)));}
+      else if(a&&id===6){await tween(900,t=>setRot(55+Math.sin(t*Math.PI*3)*9*(1-t)));}
     });
     return;
   }
@@ -670,8 +675,8 @@ function pickStep(id){
   run(async()=>{
     const o=asmG();o.g4=true;if(!a)o.g3=false;
     groups(o);setCap('경통이 휙 돌아갑니다!','danger');stuSet(60,'oh','손이 끼일 뻔했어요!');
-    await tween(600,t=>setRot(30-82*easeIn(t)));
-    burst(356,384,'쾅!');
+    await tween(600,t=>setRot(55-47*easeIn(t)));
+    burst(236,428,'쾅!');
     await flashFx('danger',.3,0);
     showCard('card2',asm.card,true);
     await wait(450);
@@ -751,7 +756,7 @@ function sync3(){
     red:!day&&c.n1,glow:!day&&c.n2,path:!day&&c.n3});
   setView(m3.started&&!(day&&pj)?(day?'sun':'moon'):'off');
   $('#sLamp').style.display=(!day&&c.n1)?'':'none';
-  if(m3.started)stuSet(day&&pj?60:100,'look',day&&pj?'투영판으로 같이 봐요':(day?'흑점이 보여요!':'달이 보여요!'));
+  if(m3.started)stuSet(day&&pj?40:86,'look',day&&pj?'투영판으로 같이 봐요':(day?'흑점이 보여요!':'달이 보여요!'));
   else stuSet(60,'wait',day&&c.d5?'대기 구역이 따로 있어요':'차례를 기다려요');
 }
 function render3(){
@@ -877,7 +882,7 @@ function quizScene(){
 /* ---------- actions ---------- */
 const ACT={
   part:b=>selPart(b.dataset.id),
-  opt:b=>{optKind=b.dataset.v;$('#opt-r').setAttribute('aria-pressed',String(optKind==='r'));$('#opt-n').setAttribute('aria-pressed',String(optKind==='n'));$('#optBox').innerHTML=optHtml();},
+  opt:b=>{optKind=b.dataset.v;$$('[data-act="opt"]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.v===optKind)));$('#optBox').innerHTML=optHtml();},
   step:b=>pickStep(+b.dataset.id),
   toDis:()=>{epoch++;busy=false;newAsm('d');resetFx();groups(asmG());renderAsm();setCap('이번에는 분해입니다. 무엇부터 할까요?','info');},
   asmAgain:()=>{epoch++;busy=false;newAsm('a');resetFx();groups(asmG());renderAsm();setCap('빈 바닥에서 시작합니다','info');},
